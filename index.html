@@ -1,1113 +1,761 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interactive Learning Roadmap</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <style>
-        :root {
-            --bg-color: #eef2f9;
-            --bg-gradient-dot: #dbe3f0;
-            --text-color-primary: #334155;
-            --node-topic-bg: #ffffff;
-            --node-collapsed-bg: #f0f5ff;
-            --node-leaf-bg: #f6ffed;
-            --node-leaf-stroke: #d9f7be;
-            --node-leaf-text: #3f6212;
-            --node-stroke: #dbe3f0;
-            --link-stroke: #cbd5e1;
-            --hover-stroke: #4f46e5;
-            --searched-stroke: #f59e0b;
-            --completed-stroke: #22c55e;
-            --glass-bg: rgba(255, 255, 255, 0.75);
-            --glass-border: rgba(255, 255, 255, 0.25);
-            --glass-header-text: #1c1c1e;
-            --glass-body-text: #3c3c3e;
-            --input-bg: #ffffff;
-            --input-border: #d1d5db;
-            --input-text: #111827;
-            --result-hover-bg: #f0f0f0;
-            --button-text: #6b7280;
-            --button-text-active: #111827;
-            --button-hover-bg: rgba(255, 255, 255, 0.6);
-            --button-bg: rgba(255, 255, 255, 0.3);
-            --slider-bg: #ffffff;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive learning roadmaps for Git, MySQL and PySpark.">
+<meta name="color-scheme" content="light dark">
+<title>Interactive Learning Roadmap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 16h7m0 0c4 0 2-7 7-7m-7 7c4 0 2 7 7 7' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f9;--dot:#cfd8ea;--text:#1e293b;--muted:#64748b;
+  --glass:rgba(255,255,255,.58);--glass-strong:rgba(255,255,255,.82);--edge:rgba(255,255,255,.75);
+  --shadow:0 10px 40px -12px rgba(30,41,90,.25);
+  --node:rgba(255,255,255,.88);--node-closed:#e8eeff;--leaf:#f1fde9;--leaf-edge:#cdebb0;--leaf-text:#3f6212;
+  --stroke:#d3dcef;--link:#c3cde0;--accent:#4f46e5;--accent2:#06b6d4;--warn:#f59e0b;--done:#16a34a;
+  --code-bg:#0f172a;--code-text:#e2e8f0;--field:rgba(255,255,255,.85);--hover:rgba(79,70,229,.09);
+  --blob1:#a5b4fc;--blob2:#67e8f9;--blob3:#f9a8d4;--blob-alpha:.42;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html.dark{
+  --bg:#0a0d14;--dot:#1a2030;--text:#eef2ff;--muted:#94a3b8;
+  --glass:rgba(24,28,40,.58);--glass-strong:rgba(22,26,37,.86);--edge:rgba(255,255,255,.09);
+  --shadow:0 14px 48px -14px rgba(0,0,0,.7);
+  --node:rgba(42,48,66,.92);--node-closed:#252b45;--leaf:#0b3b55;--leaf-edge:#155e7a;--leaf-text:#e0f2fe;
+  --stroke:#39415a;--link:#475069;--accent:#818cf8;--accent2:#22d3ee;--done:#22c55e;
+  --code-bg:#05070d;--field:rgba(10,13,22,.75);--hover:rgba(129,140,248,.16);
+  --blob1:#4338ca;--blob2:#0e7490;--blob3:#9d174d;--blob-alpha:.28;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);color:var(--text);background:var(--bg) radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px;transition:background-color .35s,color .35s;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-        html.dark {
-            --bg-color: #0d1117;
-            --text-color-primary: #f0f6fc;
-            --node-topic-bg: #30363d;
-            --node-collapsed-bg: #21262d;
-            --node-leaf-bg: #034e71;
-            --node-leaf-stroke: transparent;
-            --node-leaf-text: #f0f6fc;
-            --node-stroke: transparent;
-            --link-stroke: #8b949e;
-            --hover-stroke: #2563eb;
-            --searched-stroke: #f59e0b;
-            --completed-stroke: #16a34a;
-            --glass-bg: rgba(28, 28, 30, 0.75);
-            --glass-border: rgba(60, 60, 62, 0.5);
-            --glass-header-text: #f5f5f7;
-            --glass-body-text: #cccccc;
-            --input-bg: #1c1c1e;
-            --input-border: #3c3c3e;
-            --input-text: #e0e0e0;
-            --result-hover-bg: #3c3c3e;
-            --button-text: #9ca3af;
-            --button-text-active: #ffffff;
-            --button-hover-bg: rgba(255, 255, 255, 0.1);
-            --button-bg: rgba(255, 255, 255, 0.05);
-            --slider-bg: #4b5563;
-        }
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            overflow: hidden;
-            background-color: var(--bg-color);
-            background-image: radial-gradient(var(--bg-gradient-dot) 1px, transparent 1px);
-            background-size: 16px 16px;
-            transition: background-color 0.3s ease;
-        }
+.aurora{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.aurora i{position:absolute;width:56vmax;height:56vmax;border-radius:50%;opacity:var(--blob-alpha);
+  background:radial-gradient(circle,var(--c) 0,transparent 65%);animation:drift 26s ease-in-out infinite alternate}
+.aurora i:nth-child(1){--c:var(--blob1);left:-18vmax;top:-20vmax}
+.aurora i:nth-child(2){--c:var(--blob2);right:-20vmax;top:5vh;animation-delay:-9s}
+.aurora i:nth-child(3){--c:var(--blob3);left:28vw;bottom:-34vmax;animation-delay:-17s}
+@keyframes drift{to{transform:translate3d(7vmax,5vmax,0) scale(1.15)}}
 
-        html.dark body {
-            background-image: none;
-            background-color: #0F0F0F;
-        }
+#mindmap-container{position:fixed;inset:0;z-index:1;touch-action:none}
+#mindmap-container svg{display:block;width:100%;height:100%;cursor:grab}
+#mindmap-container svg:active{cursor:grabbing}
 
-        .node .node-content {
-            transition: transform 0.2s ease-in-out;
-        }
-        .node:hover .node-content {
-            transform: translateY(-3px);
-        }
-        .node .node-background {
-            cursor: pointer;
-            rx: 6;
-            stroke-width: 1.5px;
-            stroke: var(--node-stroke);
-            transition: stroke 0.2s ease-in-out, filter 0.2s ease-in-out, fill 0.3s ease-in-out;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05));
-        }
-        .node.topic-node .node-background { fill: var(--node-topic-bg); }
-        .node.collapsed-node .node-background { fill: var(--node-collapsed-bg); }
-        .node.leaf-node .node-background { fill: var(--node-leaf-bg); stroke: var(--node-leaf-stroke);}
+.glass{position:fixed;z-index:10;background:var(--glass);border:1px solid var(--edge);border-radius:16px;
+  box-shadow:var(--shadow),inset 0 1px 0 var(--edge);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%)}
+.glass.dragging{z-index:40;box-shadow:0 20px 60px -10px rgba(0,0,0,.4);user-select:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,transform .15s var(--ease),color .2s}
+.btn:hover{background:var(--hover);color:var(--accent)}
+.btn:active{transform:scale(.95)}
+.btn.icon{width:36px;padding:0}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn.on{background:var(--done);color:#fff}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-        .node:hover > .node-content > .node-background, .node.node--ancestor-highlight > .node-content > .node-background {
-            stroke: var(--hover-stroke);
-            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
-        }
+#controls-widget{top:16px;left:16px;padding:6px;display:flex;gap:2px;cursor:move}
+#directory-widget{top:16px;right:16px;width:340px;max-width:calc(100vw - 32px)}
+#directory-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;cursor:move}
+#directory-header h2{font-size:15px;font-weight:700}
+#directory-chevron svg{transition:transform .35s var(--ease)}
+#directory-widget.closed #directory-chevron svg{transform:rotate(180deg)}
+#directory-content{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s var(--ease),visibility .4s}
+#directory-widget.closed #directory-content{grid-template-rows:0fr;visibility:hidden}
+#directory-content>div{overflow:hidden;min-height:0}
+.search-wrap{padding:0 12px 12px}
+#search-input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:var(--field);font-size:14px}
+#search-input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--hover)}
+#search-meta{font-size:11px;color:var(--muted);padding:6px 4px 0}
+#search-results{max-height:min(52vh,460px);overflow:auto;margin-top:4px}
+.result{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px}
+.result:hover,.result.active{background:var(--hover)}
+.result b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result small{display:block;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+mark{background:rgba(245,158,11,.3);color:inherit;border-radius:3px}
 
-        .node.node--expanded-highlight .node-background {
-            stroke: var(--hover-stroke);
-            stroke-width: 2.5px;
-        }
+#ui-controls-container{left:16px;bottom:16px;padding:6px;display:flex;align-items:center;gap:6px}
+#module-switcher{position:relative;display:flex;padding:3px;border-radius:12px;background:var(--hover)}
+#module-switcher button{position:relative;z-index:2;padding:7px 16px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);transition:color .3s}
+#module-switcher button.active{color:var(--text);font-weight:700}
+#switch-slider{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:9px;background:var(--glass-strong);box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .4s var(--ease),width .4s var(--ease)}
 
-        .node text {
-            font-size: 11px;
-            font-weight: 500;
-            cursor: pointer;
-            fill: var(--text-color-primary);
-            pointer-events: none;
-            transition: fill 0.3s ease-in-out;
-        }
-        .node.leaf-node text {
-            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
-            font-size: 10px;
-            font-weight: 600;
-            fill: var(--node-leaf-text);
-        }
+#status-widget{right:16px;bottom:16px;padding:6px;display:flex;align-items:center;gap:2px}
+#progress-btn{padding:0 10px 0 6px}
+.ring{width:28px!important;height:28px!important;transform:rotate(-90deg);stroke-width:3.5!important}
+.ring circle{stroke:var(--stroke)}
+.ring circle+circle{stroke:var(--done);stroke-dasharray:75.4;stroke-dashoffset:75.4;transition:stroke-dashoffset .7s var(--ease)}
+#progress-menu{right:16px;bottom:76px;padding:8px;display:flex;flex-direction:column;min-width:220px}
+#progress-menu p{font-size:12px;color:var(--muted);padding:6px 12px}
+#progress-menu .btn{justify-content:flex-start}
+[hidden]{display:none!important}
 
-        .link {
-            fill: none;
-            stroke: var(--link-stroke);
-            stroke-width: 1px;
-            transition: stroke 0.3s ease-in-out, stroke-width 0.3s ease-in-out, opacity 0.4s ease-in-out;
-        }
-        .link.link--expanded-highlight {
-            stroke: var(--hover-stroke);
-            stroke-width: 1.5px;
-        }
-        .link.link--completed {
-            stroke: var(--completed-stroke);
-            stroke-width: 2px;
-        }
-        .link.link--flowing {
-            stroke-width: 2.5px;
-            stroke: url(#flow-gradient);
-        }
+#detail{left:16px;top:76px;bottom:76px;width:440px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(calc(-100% - 32px));visibility:hidden;transition:transform .45s var(--ease),visibility .45s;background:var(--glass-strong)}
+#detail.open{transform:none;visibility:visible}
+#detail header{padding:14px 14px 10px;border-bottom:1px solid var(--stroke)}
+#crumbs{display:flex;flex-wrap:wrap;gap:2px;font-size:11px;color:var(--muted);padding-right:36px}
+#crumbs button{color:var(--muted);text-align:left}
+#crumbs button:hover{color:var(--accent);text-decoration:underline}
+#detail h3{font-size:16px;line-height:1.4;margin-top:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+#detail h3.long{font-size:13.5px;font-weight:500;line-height:1.65}
+#detail-close{position:absolute;top:8px;right:8px}
+#detail-body{flex:1;overflow:auto;padding:14px}
+#detail-body p{font-size:13.5px;line-height:1.65;margin-bottom:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.code{position:relative;margin-bottom:12px;border-radius:12px;background:var(--code-bg);color:var(--code-text);overflow:hidden}
+.code pre{padding:36px 14px 14px;overflow:auto;font:12px/1.65 var(--mono);tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere}
+.code.out pre{white-space:pre;overflow-wrap:normal}
+.code.out{background:transparent;color:inherit;border:1px dashed rgba(127,127,160,.45)}
+.code.out span{position:absolute;top:8px;left:14px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.code.out pre{padding-top:30px;line-height:1.35}
+.reveal{margin-bottom:12px}
+.code button{position:absolute;top:6px;right:8px;font-size:11px;font-weight:600;color:#cbd5e1;padding:4px 10px;border-radius:7px;background:rgba(255,255,255,.1)}
+.code button:hover{background:rgba(255,255,255,.22)}
+.child{display:flex;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.child:hover{background:var(--hover)}
+.child i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--link)}
+.child.done i{background:var(--done)}
+#detail footer{display:flex;flex-wrap:wrap;gap:4px;padding:10px;border-top:1px solid var(--stroke)}
 
+/* ---------- mind map ---------- */
+.node{cursor:pointer;outline:none}
+.node-content{transition:transform .25s var(--ease),opacity .3s}
+.node:hover .node-content{transform:translateY(-3px)}
+.bg{stroke:var(--stroke);stroke-width:1.2;fill:var(--node);filter:drop-shadow(0 2px 5px rgba(15,23,42,.08));transition:stroke .2s,fill .3s,filter .25s}
+.collapsed-node .bg{fill:var(--node-closed)}
+.leaf-node .bg{fill:var(--leaf);stroke:var(--leaf-edge)}
+.node text{font-size:12px;font-weight:500;fill:var(--text);pointer-events:none}
+.leaf-node .label{font-family:var(--mono);font-size:11px;fill:var(--leaf-text)}
+.depth-0 .bg{fill:var(--accent);stroke:none}
+.depth-0 .label{fill:#fff;font-weight:700}
+.depth-1 .label{font-weight:700}
+.node:hover .bg,.node.on-path .bg{stroke:var(--accent);filter:drop-shadow(0 6px 14px rgba(79,70,229,.28))}
+.node.selected .bg{stroke:var(--accent);stroke-width:2.5}
+.node--searched .bg{stroke:var(--warn)!important;stroke-width:3!important;animation:pulse 1.4s ease-in-out 4}
+@keyframes pulse{50%{stroke-opacity:.25;filter:drop-shadow(0 0 14px var(--warn))}}
+.box{fill:var(--glass-strong);stroke:var(--link)}
+.check{fill:none;stroke:var(--done);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:14;stroke-dashoffset:14;transition:stroke-dashoffset .4s ease}
+.node--completed .check{stroke-dashoffset:0}
+.node--completed .node-content{opacity:.62}
+.node--completed .bg{stroke:var(--done);stroke-width:1.8}
+.badge rect{fill:var(--accent);opacity:.14}
+.node .badge text{font-size:10px;font-weight:700;fill:var(--accent);font-family:var(--mono)}
+.link{fill:none;stroke:var(--link);stroke-width:1.2;transition:stroke .3s,stroke-width .3s,opacity .4s}
+.link.on-path{stroke:var(--accent);stroke-width:2;stroke-dasharray:7 5;animation:flow 1s linear infinite}
+.link.link--completed{stroke:var(--done);stroke-width:2}
+@keyframes flow{to{stroke-dashoffset:-12}}
+.node.unfocused,.link.unfocused{opacity:.08!important;pointer-events:none}
+.mindmap-exit{transform-origin:bottom left;animation:genie-out .4s cubic-bezier(.5,0,1,.5) forwards}
+.mindmap-enter{transform-origin:bottom left;animation:genie-in .45s cubic-bezier(0,.5,.5,1)}
+@keyframes genie-out{to{transform:scale(.1) translateY(100vh);opacity:0;clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%)}0%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+@keyframes genie-in{from{transform:scale(.1) translateY(100vh);opacity:0}}
 
-        .glass-ui {
-            background-color: var(--glass-bg);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out;
-        }
-        
-        .glass-ui.dragging {
-            z-index: 1000;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-            user-select: none;
-        }
+#notice{left:50%;top:50%;transform:translate(-50%,-50%);padding:22px 26px;max-width:420px;width:calc(100vw - 40px);font-size:14px;line-height:1.6}
+#toast{left:50%;bottom:84px;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:10px 18px;font-size:13px;font-weight:600;transition:.35s var(--ease);z-index:60}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#help{left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;padding:20px 22px;width:min(440px,calc(100vw - 32px));max-height:80vh;overflow:auto;background:var(--glass-strong)}
+#help h2{font-size:16px;margin-bottom:12px}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+#help dt{font-family:var(--mono);font-weight:600;color:var(--accent)}
 
-        .node.node--searched .node-background {
-            stroke: var(--searched-stroke);
-            stroke-width: 3px;
-            animation: pulse 1.5s infinite;
-        }
-        
-        /* Progress Tracking Styles */
-        .node.node--completed {
-            opacity: 0.6;
-        }
-        .node.node--completed .node-background {
-            stroke: var(--completed-stroke) !important;
-            stroke-width: 2px !important;
-        }
-        .checkbox-group {
-            cursor: pointer;
-            transition: opacity 0.2s ease-in-out;
-        }
-        .checkbox-rect {
-            fill: var(--node-topic-bg);
-            stroke: var(--link-stroke);
-            stroke-width: 1px;
-            rx: 3;
-        }
-        .checkmark {
-            stroke: var(--completed-stroke);
-            stroke-width: 2.5px;
-            fill: none;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            stroke-dasharray: 20;
-            stroke-dashoffset: 20;
-            transition: stroke-dashoffset 0.4s ease-in-out;
-        }
-
-        .node--completed .checkmark {
-            stroke-dashoffset: 0;
-        }
-
-        /* Focus Mode Styles */
-        .node.unfocused, .link.unfocused {
-            opacity: 0.1 !important;
-            pointer-events: none;
-        }
-
-        @keyframes pulse {
-            0% { stroke-opacity: 1; }
-            50% { stroke-opacity: 0.4; }
-            100% { stroke-opacity: 1; }
-        }
-
-        #search-results .result-item {
-            padding: 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: background-color 0.2s ease-in-out;
-            color: var(--glass-body-text);
-        }
-
-        #search-results .result-item:hover {
-            background-color: var(--result-hover-bg);
-        }
-
-        /* Module Switcher Styles */
-        #module-switcher {
-            display: flex;
-            background-color: var(--button-bg);
-            border-radius: 0.5rem;
-            padding: 2px;
-            position: relative;
-        }
-        #module-switcher button {
-            padding: 0.5rem 1rem;
-            border-radius: 0.375rem;
-            font-weight: 600;
-            font-size: 0.875rem;
-            color: var(--button-text);
-            transition: color 0.3s ease-in-out;
-            z-index: 2;
-        }
-        #module-switcher button.active {
-            color: var(--button-text-active);
-            font-weight: 700;
-        }
-        #switch-slider {
-            position: absolute;
-            top: 2px;
-            bottom: 2px;
-            border-radius: 0.375rem;
-            background-color: var(--slider-bg);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
-            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-            z-index: 1;
-        }
-
-        /* Genie Animation Styles */
-        @keyframes genie-out {
-            0% {
-                transform: scale(1) translateY(0);
-                opacity: 1;
-                clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
-            }
-            100% {
-                transform: scale(0.1) translateY(100vh);
-                opacity: 0;
-                clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0% 100%);
-            }
-        }
-
-        @keyframes genie-in {
-            0% {
-                transform: scale(0.1) translateY(100vh);
-                opacity: 0;
-                clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0% 100%);
-            }
-            100% {
-                transform: scale(1) translateY(0);
-                opacity: 1;
-                clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
-            }
-        }
-
-        .mindmap-exit-active {
-            transform-origin: bottom left;
-            animation: genie-out 0.4s forwards cubic-bezier(0.5, 0, 1, 0.5);
-        }
-
-        .mindmap-enter-active {
-            transform-origin: bottom left;
-            animation: genie-in 0.4s forwards cubic-bezier(0, 0.5, 0.5, 1);
-        }
-
-    </style>
-     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+@media (max-width:860px){
+  .glass{border-radius:14px}
+  #directory-widget{top:8px;right:8px;left:8px;width:auto;max-width:none}
+  #controls-widget{top:68px;left:8px}
+  #controls-widget .wide{display:none}
+  #ui-controls-container{left:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
+  #module-switcher button{padding:7px 10px;font-size:12px}
+  #status-widget{right:8px;bottom:calc(66px + env(safe-area-inset-bottom))}
+  #progress-menu{right:8px;bottom:124px}
+  #detail{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;height:62vh;z-index:30;transform:translateY(110%)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
 </head>
-<body class="bg-gray-100">
-    <div id="mindmap-container" class="w-screen h-screen"></div>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<main id="mindmap-container" aria-label="Learning roadmap mind map"></main>
 
-    <!-- UI Widgets Container -->
-    <div id="directory-widget" class="absolute top-4 right-4 z-10 glass-ui rounded-lg max-w-sm w-11/12 sm:w-auto">
-        <div id="directory-header" class="p-4 flex justify-between items-center cursor-move">
-            <h2 class="text-lg font-semibold text-slate-800" style="color: var(--glass-header-text)">Directory Search</h2>
-            <svg id="directory-chevron" class="w-5 h-5 text-gray-600 transform transition-transform duration-300 rotate-180" style="color: var(--glass-body-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-        </div>
-        <div id="directory-content" class="text-sm text-slate-600 overflow-hidden transition-all duration-500 ease-in-out" style="max-height: 0px;">
-            <div class="px-4 pb-4 border-t" style="border-color: var(--glass-border)">
-                <input type="search" id="search-input" placeholder="Search for a command or concept..." class="mt-3 w-full p-2 rounded-md focus:ring-indigo-500 focus:border-indigo-500" style="background-color: var(--input-bg); border: 1px solid var(--input-border); color: var(--input-text);">
-                <div id="search-results" class="mt-2 max-h-48 sm:max-h-64 overflow-y-auto"></div>
-            </div>
-        </div>
-    </div>
-    
-    <div id="ui-controls-container" class="absolute bottom-4 left-4 z-10 glass-ui p-1.5 rounded-lg flex items-center space-x-2">
-        <button id="dark-mode-toggle" class="p-2 rounded-md transition-colors" style="--button-hover-bg-light: #ffffff80; --button-hover-bg-dark: #00000033;" onmouseover="this.style.backgroundColor = document.documentElement.classList.contains('dark') ? 'var(--button-hover-bg)' : 'var(--button-hover-bg-light)'" onmouseout="this.style.backgroundColor = 'transparent'">
-            <svg id="theme-icon-light" class="w-6 h-6 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-            <svg id="theme-icon-dark" class="w-6 h-6 text-slate-200 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
-        </button>
-        <div id="module-switcher" class="flex items-center">
-            <div id="switch-slider"></div>
-            <button id="git-btn">Git</button>
-            <button id="mysql-btn">MySQL</button>
-            <button id="pyspark-btn">PySpark</button>
-        </div>
-    </div>
+<nav id="controls-widget" class="glass" aria-label="Map controls">
+  <button id="collapse-all-btn" class="btn">Collapse All</button>
+  <button id="expand-btn" class="btn wide" title="Expand one more level">Expand level</button>
+  <button id="next-btn" class="btn" title="Jump to the next unfinished item (N)">Study next</button>
+</nav>
 
-    <div id="controls-widget" class="absolute top-24 right-4 lg:top-4 lg:left-4 lg:right-auto z-10 glass-ui rounded-lg">
-        <button id="collapse-all-btn" class="px-4 py-2 rounded-lg font-semibold transition-colors" style="color: var(--button-text); background-color: transparent;" onmouseover="this.style.backgroundColor = 'var(--button-hover-bg)'" onmouseout="this.style.backgroundColor = 'transparent'">Collapse All</button>
-    </div>
+<section id="directory-widget" class="glass">
+  <div id="directory-header">
+    <h2>Directory Search</h2>
+    <button id="directory-chevron" class="btn icon" aria-label="Toggle search panel" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M19 15l-7-7-7 7"/></svg></button>
+  </div>
+  <div id="directory-content"><div><div class="search-wrap">
+    <label class="sr" for="search-input">Search</label>
+    <input type="search" id="search-input" placeholder="Search for a command or concept…  ( / )" autocomplete="off" spellcheck="false">
+    <div id="search-meta" role="status"></div>
+    <div id="search-results"></div>
+  </div></div></div>
+</section>
 
-    <!-- Scripts are moved to the end of the body for reliable execution order -->
-    <script src="./git_data.js"></script>
-    <script src="./mysql_data.js"></script>
-    <script src="./pyspark_data.js"></script>
-    <script>
-    let currentModule = 'git';
-    let isAnimating = false;
-    let currentTransform = null; // Variable to store zoom state across module switches
-    let isSearchPanelOpen = true; // Variable to store search panel state
-    let searchHandler = null; // To hold the reference to the current search event listener
-    let isFocusModeActive = false;
+<aside id="detail" class="glass" aria-label="Topic details">
+  <header>
+    <div id="crumbs"></div>
+    <h3 id="detail-title"></h3>
+    <button id="detail-close" class="btn icon" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div id="detail-body"></div>
+  <footer>
+    <button id="d-done" class="btn primary">Mark complete</button>
+    <button id="d-focus" class="btn">Focus</button>
+    <button id="d-expand" class="btn">Expand branch</button>
+    <button id="d-next" class="btn">Next</button>
+    <button id="d-link" class="btn">Copy link</button>
+  </footer>
+</aside>
 
-    // This function sets up all persistent UI controls and should only be run once.
-    function initializeGlobalUI() {
-        
-        function makeDraggable(widget, handle) {
-            if (!widget) return;
-            let offsetX, offsetY, isDragging = false;
-            let hasDragged = false;
-            const dragHandle = handle || widget;
+<div id="ui-controls-container" class="glass">
+  <button id="dark-mode-toggle" class="btn icon" aria-label="Toggle dark mode"></button>
+  <div id="module-switcher" role="tablist" aria-label="Roadmap">
+    <div id="switch-slider"></div>
+    <button id="git-btn" data-module="git" role="tab">Git</button>
+    <button id="mysql-btn" data-module="mysql" role="tab">MySQL</button>
+    <button id="pyspark-btn" data-module="pyspark" role="tab">PySpark</button>
+  </div>
+</div>
 
-            dragHandle.style.cursor = 'move';
+<div id="status-widget" class="glass">
+  <button id="progress-btn" class="btn" aria-label="Progress options"><svg class="ring" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><circle id="ring" cx="14" cy="14" r="12"/></svg><span id="progress-text">0%</span></button>
+  <button id="zoom-out" class="btn icon" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="zoom-in" class="btn icon" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  <button id="fit-btn" class="btn icon" aria-label="Fit to screen" title="Fit to screen (0)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="help-btn" class="btn icon" aria-label="Help" title="Help (?)">?</button>
+</div>
 
-            const onDragStart = (e) => {
-                 // Prevent dragging from starting only on text inputs.
-                if (e.target.tagName === 'INPUT') return;
-                
-                if (e.type !== 'touchstart') e.preventDefault(); 
-                isDragging = true;
-                hasDragged = false;
-                widget.classList.add('dragging');
-                
-                const rect = widget.getBoundingClientRect();
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+<div id="progress-menu" class="glass" hidden>
+  <p id="progress-detail"></p>
+  <button id="export-btn" class="btn">Export progress (all tabs)</button>
+  <button id="import-btn" class="btn">Import progress</button>
+  <button id="reset-btn" class="btn">Reset this tab's progress</button>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+</div>
 
-                offsetX = clientX - rect.left;
-                offsetY = clientY - rect.top;
-                
-                document.addEventListener('mousemove', onDragMove);
-                document.addEventListener('touchmove', onDragMove, { passive: false });
-                document.addEventListener('mouseup', onDragEnd, { once: true });
-                document.addEventListener('touchend', onDragEnd, { once: true });
-            };
+<div id="help" class="glass" hidden role="dialog" aria-label="Help">
+  <h2>How to use this map</h2>
+  <dl>
+    <dt>Click</dt><dd>Expand or collapse, and show details</dd>
+    <dt>Checkbox</dt><dd>Mark a topic and everything under it complete</dd>
+    <dt>Double-click</dt><dd>Focus one branch; double-click again to exit</dd>
+    <dt>Drag / scroll</dt><dd>Pan and zoom</dd>
+    <dt>/</dt><dd>Search names, explanations and code</dd>
+    <dt>← → ↑ ↓</dt><dd>Move between topics</dd>
+    <dt>Enter</dt><dd>Expand or collapse</dd>
+    <dt>Space</dt><dd>Toggle complete</dd>
+    <dt>F</dt><dd>Focus mode</dd>
+    <dt>N</dt><dd>Next unfinished item</dd>
+    <dt>0 + −</dt><dd>Fit, zoom in, zoom out</dd>
+    <dt>Esc</dt><dd>Close or exit</dd>
+  </dl>
+</div>
+<div id="notice" class="glass" hidden></div>
+<div id="toast" class="glass" role="status"></div>
 
-            const onDragMove = (e) => {
-                if (!isDragging) return;
-                hasDragged = true;
-                if (e.type === 'touchmove') e.preventDefault();
-                
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script>window.d3||document.write('<script src="https://d3js.org/d3.v7.min.js"><\/script>')</script>
+<script src="./git_data.js"></script>
+<script src="./mysql_data.js"></script>
+<script src="./pyspark_data.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const notice = msg => { $('notice').textContent = msg; $('notice').hidden = !msg; };
+if (!window.d3) { notice('Could not load the D3 library. Check your connection and reload.'); return; }
 
-                let newLeft = clientX - offsetX;
-                let newTop = clientY - offsetY;
-                
-                const rect = widget.getBoundingClientRect();
-                newLeft = Math.max(8, Math.min(newLeft, window.innerWidth - rect.width - 8));
-                newTop = Math.max(8, Math.min(newTop, window.innerHeight - rect.height - 8));
-                
-                widget.style.left = `${newLeft}px`;
-                widget.style.top = `${newTop}px`;
-                widget.style.right = 'auto';
-                widget.style.bottom = 'auto';
-            };
+const MODULES = { git: 'gitData', mysql: 'mysqlData', pyspark: 'pysparkData' };
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch { toast('Browser storage is blocked: progress will not be saved.'); } }
+};
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = () => innerWidth <= 860;
+const states = {};            // per-module tree, kept while the page is open
+let S = null, currentModule = 'git', isAnimating = false;
+let svg, g, linkLayer, nodeLayer, zoom;
 
-            const onDragEnd = () => {
-                isDragging = false;
-                widget.classList.remove('dragging');
-                document.removeEventListener('mousemove', onDragMove);
-                document.removeEventListener('touchmove', onDragMove);
-            };
+/* ---------- helpers ---------- */
+let toastTimer;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+const flat = s => s.replace(/\s+/g,' ').trim();
+const short = (s,n=54) => (s = flat(s)).length > n ? s.slice(0,n-1) + '…' : s;
+const el = (tag, props={}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (t,font) => (c.font=font, c.measureText(t).width); })();
+const kidsOf = d => d.children || d._children || null;
+function walk(d, fn){ fn(d); (kidsOf(d)||[]).forEach(c => walk(c, fn)); }
 
-            dragHandle.addEventListener('mousedown', onDragStart);
-            dragHandle.addEventListener('touchstart', onDragStart, { passive: false });
-
-            dragHandle.addEventListener('click', e => {
-                if (hasDragged) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
-            }, true);
-        }
-
-        makeDraggable(document.getElementById('directory-widget'), document.getElementById('directory-header'));
-        makeDraggable(document.getElementById('controls-widget'));
-        
-        const themeToggleBtn = document.getElementById('dark-mode-toggle');
-        const lightIcon = document.getElementById('theme-icon-light');
-        const darkIcon = document.getElementById('theme-icon-dark');
-        
-        const directoryHeader = document.getElementById('directory-header');
-        const directoryContent = document.getElementById('directory-content');
-        const directoryChevron = document.getElementById('directory-chevron');
-
-        const applyTheme = (theme) => {
-            if (theme === 'dark') {
-                document.documentElement.classList.add('dark');
-                lightIcon.classList.add('hidden');
-                darkIcon.classList.remove('hidden');
-                localStorage.theme = 'dark';
-            } else {
-                document.documentElement.classList.remove('dark');
-                lightIcon.classList.remove('hidden');
-                darkIcon.classList.add('hidden');
-                localStorage.theme = 'light';
-            }
-        };
-
-        themeToggleBtn.addEventListener('click', () => {
-            applyTheme(localStorage.theme === 'dark' ? 'light' : 'dark');
-        });
-        
-        // --- FIX for Mobile Panel Expansion ---
-        // More robust logic for toggling the search panel.
-        const toggleSearchPanel = () => {
-            // If it's open or opening, close it. `max-height` will be 'auto' or a pixel value.
-            if (isSearchPanelOpen) {
-                isSearchPanelOpen = false;
-                
-                // If max-height is 'auto', we first need to set it to the element's current height
-                // so the transition can work from a specific pixel value.
-                if (directoryContent.style.maxHeight === 'auto') {
-                    directoryContent.style.maxHeight = directoryContent.scrollHeight + 'px';
-                }
-
-                // In the next animation frame, set max-height to 0 to trigger the closing animation.
-                requestAnimationFrame(() => {
-                    directoryContent.style.maxHeight = '0px';
-                    directoryChevron.classList.add('rotate-180');
-                });
-            } else { // If it's closed, open it.
-                isSearchPanelOpen = true;
-                
-                // Set max-height to the content's full height to trigger the opening animation.
-                directoryContent.style.maxHeight = directoryContent.scrollHeight + 'px';
-                directoryChevron.classList.remove('rotate-180');
-                
-                // After the transition finishes, set max-height to 'auto'. This allows the panel
-                // to dynamically resize if its content (e.g., search results) changes.
-                const onTransitionEnd = () => {
-                    if(isSearchPanelOpen) { // Check it wasn't closed again during the animation
-                       directoryContent.style.maxHeight = 'auto';
-                    }
-                    directoryContent.removeEventListener('transitionend', onTransitionEnd);
-                };
-                directoryContent.addEventListener('transitionend', onTransitionEnd);
-            }
-        };
-
-        directoryHeader.addEventListener('click', (e) => {
-             if(e.target.closest('svg')) {
-                toggleSearchPanel();
-            }
-        });
-
-
-        applyTheme(localStorage.theme === 'dark' ? 'dark' : 'light');
-        setupModuleSwitcher(currentModule);
+/* ---------- state & progress ---------- */
+function buildState(name){
+  if (states[name]) return states[name];
+  const data = window[MODULES[name]];
+  if (!data) return null;
+  const root = d3.hierarchy(data, d => d.children);
+  const all = root.descendants(), byKey = new Map();
+  all.forEach((d,i) => {             // pre-order: parents already have keys
+    d.id = i + 1;
+    let key = d.parent ? d.parent.key + '/' + encodeURIComponent(d.data.name) : encodeURIComponent(d.data.name);
+    for (let n = 2; byKey.has(key); n++) key = key.replace(/~\d+$/,'') + '~' + n;
+    d.key = key; byKey.set(key, d);
+    d.text = [d.data.name, d.data.desc, d.data.code].filter(Boolean).join('\n').toLowerCase();
+    d.done = false;
+  });
+  const st = { name, data, root, all, byKey, transform: null, selected: null, focus: null };
+  loadProgress(st);
+  all.forEach(d => { if (d.depth > 0 && d.children) { d._children = d.children; d.children = null; } });
+  root.x0 = 0; root.y0 = 0;
+  return states[name] = st;
+}
+function recompute(root){ (function post(d){ const k = kidsOf(d); if (k){ k.forEach(post); d.done = k.every(c => c.done); } })(root); }
+function loadProgress(st){
+  try {
+    const v2 = store.get(st.name + '-progress-v2');
+    if (v2) { const set = new Set(JSON.parse(v2)); st.all.forEach(d => d.done = set.has(d.key)); }
+    else {                                 // migrate progress saved by the previous version
+      const old = store.get(st.name + '-progress');
+      if (!old) return;
+      const set = new Set(JSON.parse(old));
+      st.all.forEach(d => d.done = set.has(`${d.depth}-${d.data.name.replace(/\s+/g,'-')}`));
+      // example lines whose wording was corrected stay complete with their command
+      st.all.forEach(d => { if (d.done && d.children?.every(c => !c.children)) d.children.forEach(c => c.done = true); });
     }
+    recompute(st.root);
+  } catch (e) { console.error('Could not read saved progress', e); }
+}
+const saveProgress = () => store.set(S.name + '-progress-v2', JSON.stringify(S.all.filter(d => d.done).map(d => d.key)));
+function setDone(d, value){
+  walk(d, n => n.done = value);
+  for (let p = d.parent; p; p = p.parent) p.done = kidsOf(p).every(c => c.done);
+  saveProgress(); update(d); refreshProgress(); if (S.selected) renderDetail();
+}
+function refreshProgress(){
+  const leaves = S ? S.all.filter(d => !kidsOf(d)) : [], n = leaves.filter(d => d.done).length;
+  const pct = leaves.length ? Math.floor(n / leaves.length * 100) : 0;
+  $('progress-text').textContent = pct + '%';
+  $('ring').style.strokeDashoffset = 75.4 * (1 - pct / 100);
+  $('progress-detail').textContent = `${n} of ${leaves.length} items complete`;
+}
 
-    // This code runs after the HTML and the data scripts have been loaded.
-    const main = () => {
-        const params = new URLSearchParams(window.location.search);
-        const moduleParam = params.get('module') || 'git';
-        currentModule = moduleParam;
-        
-        const data = (currentModule === 'mysql') ? window.mysqlData : (currentModule === 'pyspark') ? window.pysparkData : window.gitData;
+/* ---------- map ---------- */
+function createSvg(){
+  const box = d3.select('#mindmap-container'); box.html('');
+  svg = box.append('svg');
+  g = svg.append('g'); linkLayer = g.append('g'); nodeLayer = g.append('g');
+  zoom = d3.zoom().scaleExtent([0.1, 2])
+    .filter(e => !(e.type === 'dblclick' && (S.focus || e.target.closest('.node'))) && (!e.ctrlKey || e.type === 'wheel') && !e.button)
+    .on('zoom', e => { S.transform = e.transform; g.attr('transform', e.transform); });
+  svg.call(zoom).on('dblclick.focus', () => { if (S.focus) setFocus(null); });
+  svg.call(zoom.transform, S.transform || d3.zoomIdentity.translate(mobile() ? 24 : 80, innerHeight / 2));
+}
+function metrics(d){
+  if (d.label !== undefined) return;
+  d.label = short(d.data.name);
+  const leaf = !kidsOf(d);
+  const font = leaf ? "400 11px 'JetBrains Mono', monospace" : `${d.depth < 2 ? 700 : 500} 12px Inter, sans-serif`;
+  d.textW = Math.ceil(measure(d.label, font));
+}
+const badgeText = d => d._children ? String(d._children.length) : d.data.code ? '</>' : d.data.desc ? 'i' : '';
+const linkPath = (s, t) => { const x1 = s.y + s.w, mid = (x1 + t.y) / 2; return `M${x1},${s.x}C${mid},${s.x} ${mid},${t.x} ${t.y},${t.x}`; };
 
+function update(source){
+  const root = S.root;
+  d3.tree().nodeSize([36, 1]).separation((a,b) => a.parent === b.parent ? 1 : 1.3)(root);
+  const nodes = root.descendants(), widths = [];
+  nodes.forEach(d => {
+    metrics(d);
+    const b = badgeText(d);
+    d.badgeW = b ? Math.max(18, b.length * 7 + 8) : 0;
+    d.w = d.textW + 46 + (d.badgeW ? d.badgeW + 6 : 0);
+    widths[d.depth] = Math.max(widths[d.depth] || 0, d.w);
+  });
+  const offsets = widths.reduce((o, w, i) => (o.push(i ? o[i-1] + widths[i-1] + 56 : 0), o), []);
+  nodes.forEach(d => d.y = offsets[d.depth]);
 
-        if (data) {
-            document.title = data.name;
-            initializeGlobalUI(); // Sets up ALL UI controls once
-            initializeMindmap(data); // Renders the mindmap
-        } else {
-             console.error(`Data for module not found: ${currentModule}. Ensure ${currentModule}_data.js is present and loaded correctly.`);
-             const container = document.getElementById('mindmap-container');
-             if(container) {
-                container.innerHTML = `<div class="flex items-center justify-center h-screen text-center p-4">
-                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-                      <strong class="font-bold">Error:</strong>
-                      <span class="block sm:inline">Could not load data for the '${currentModule}' module. Please ensure <strong>${currentModule}_data.js</strong> is in the same folder as index.html and is not blocked.</span>
-                    </div>
-                 </div>`;
-             }
-        }
+  const from = { x: source.x0 ?? source.x, y: source.y0 ?? source.y, w: source.w };
+  const dur = reduced || nodes.length > 700 ? 0 : 450;
+  const t = svg.transition().duration(dur).ease(d3.easeCubicInOut);
+
+  const node = nodeLayer.selectAll('g.node').data(nodes, d => d.id);
+  const enter = node.enter().append('g').attr('class', 'node').attr('opacity', 0)
+    .attr('transform', `translate(${from.y},${from.x})`)
+    .on('click', onClick).on('dblclick', onDblClick)
+    .on('mouseenter', (e,d) => highlight(d)).on('mouseleave', () => highlight(S.selected));
+  const body = enter.append('g').attr('class', 'node-content');
+  body.append('title').text(d => d.data.name.length > d.label.length ? d.data.name.slice(0,300) : '');
+  body.append('rect').attr('class', 'bg').attr('y', -13).attr('height', 26).attr('rx', 8);
+  const box = body.append('g').attr('class', 'checkbox').attr('transform', 'translate(10,-7)')
+    .on('click', (e,d) => { e.stopPropagation(); setDone(d, !d.done); })
+    .on('dblclick', e => e.stopPropagation());
+  box.append('rect').attr('x', -6).attr('y', -6).attr('width', 26).attr('height', 26).attr('fill', 'transparent');
+  box.append('rect').attr('class', 'box').attr('width', 14).attr('height', 14).attr('rx', 4);
+  box.append('path').attr('class', 'check').attr('d', 'M3 7.2l2.8 2.8L11 4.2');
+  body.append('text').attr('class', 'label').attr('x', 32).attr('dy', '.35em').text(d => d.label);
+  const badge = body.append('g').attr('class', 'badge');
+  badge.append('rect').attr('y', -8).attr('height', 16).attr('rx', 8);
+  badge.append('text').attr('text-anchor', 'middle').attr('dy', '.35em');
+
+  enter.lower();                       // new nodes start under their parent, so they never steal its second click
+  const all = enter.merge(node);
+  all.attr('class', d => ['node', 'depth-' + d.depth,
+      d._children ? 'collapsed-node' : d.children ? 'topic-node' : 'leaf-node',
+      d.done && 'node--completed', d === S.selected && 'selected',
+      S.focus && !S.focus.has(d.id) && 'unfocused'].filter(Boolean).join(' '));
+  all.select('.bg').attr('width', d => d.w);
+  all.select('.badge').attr('display', d => d.badgeW ? null : 'none').attr('transform', d => `translate(${d.w - d.badgeW - 6},0)`);
+  all.select('.badge rect').attr('width', d => d.badgeW);
+  all.select('.badge text').attr('x', d => d.badgeW / 2).text(badgeText);
+  all.transition(t).delay(d => dur && d.parent === source ? Math.min(d.parent.children.indexOf(d) * 14, 260) : 0)
+    .attr('opacity', 1).attr('transform', d => `translate(${d.y},${d.x})`);
+  node.exit().attr('pointer-events', 'none').transition(t).attr('opacity', 0)
+    .attr('transform', `translate(${source.y},${source.x})`).remove();
+
+  const link = linkLayer.selectAll('path.link').data(nodes.slice(1), d => d.id);
+  const linkIn = link.enter().append('path').attr('class', 'link').attr('d', linkPath(from, from));
+  linkIn.merge(link)
+    .classed('link--completed', d => d.done)
+    .classed('unfocused', d => !!S.focus && !S.focus.has(d.id))
+    .transition(t).attr('d', d => linkPath(d.parent, d));
+  link.exit().transition(t).attr('d', linkPath(source, source)).attr('opacity', 0).remove();
+
+  nodes.forEach(d => { d.x0 = d.x; d.y0 = d.y; });
+  highlight(S.selected);
+}
+function highlight(d){
+  const ids = new Set(d ? d.ancestors().map(a => a.id) : []);
+  nodeLayer.selectAll('g.node').classed('on-path', n => ids.has(n.id));
+  linkLayer.selectAll('path.link').classed('on-path', n => ids.has(n.id));
+}
+
+/* ---------- view ---------- */
+function move(transform, ms = 750, delay = 0){ svg.transition('view').delay(delay).duration(reduced ? 0 : ms).ease(d3.easeCubicInOut).call(zoom.transform, transform); }
+function centerNode(d, delay = 0){
+  const k = Math.max(S.transform?.k || 1, .6);
+  const left = !mobile() && $('detail').classList.contains('open') ? 400 : 0;
+  const h = mobile() && $('detail').classList.contains('open') ? innerHeight * .38 : innerHeight;
+  const x = left + (innerWidth - left) * (mobile() ? .12 : .3);
+  move(d3.zoomIdentity.translate(x - d.y * k, h / 2 - d.x * k).scale(k), 750, delay);
+}
+function fit(){
+  const n = S.root.descendants();
+  const [x0,x1] = d3.extent(n, d => d.x), y1 = d3.max(n, d => d.y + d.w);
+  const left = !mobile() && $('detail').classList.contains('open') ? 400 : 0;
+  const k = Math.max(.1, Math.min(1.2, (innerWidth - left - 80) / y1, (innerHeight - 180) / (x1 - x0 + 40)));
+  move(d3.zoomIdentity.translate(left + (innerWidth - left - y1 * k) / 2, innerHeight / 2 - (x0 + x1) / 2 * k).scale(k));
+}
+
+/* ---------- interaction ---------- */
+function toggle(d){
+  if (d.children) { d._children = d.children; d.children = null; }
+  else if (d._children) { d.children = d._children; d._children = null; }
+  else return false;
+  return true;
+}
+function reveal(d){ d.ancestors().slice(1).forEach(a => { if (a._children) { a.children = a._children; a._children = null; } }); }
+let lastToggled = null;
+function onClick(e, d){
+  if (e.defaultPrevented || e.detail > 1) return;   // second click of a double-click
+  lastToggled = toggle(d) ? d : null;
+  select(d, { open: !kidsOf(d) || d.data.desc || d.data.code || $('detail').classList.contains('open') });
+  update(d); centerNode(d, 240);     // wait out a possible double-click before panning
+}
+function onDblClick(e, d){
+  e.stopPropagation();
+  if (lastToggled === d) { toggle(d); update(d); }  // undo the first click's toggle
+  lastToggled = null;
+  setFocus(S.focus ? null : d);
+}
+function setFocus(d){
+  if (d) { S.focus = new Set(d.ancestors().map(n => n.id)); walk(d, n => S.focus.add(n.id)); toast('Focus mode. Press Esc to exit.'); }
+  else S.focus = null;
+  $('d-focus').textContent = S.focus ? 'Exit focus' : 'Focus';
+  update(S.root);
+}
+function select(d, { open = true, url = true } = {}){
+  S.selected = d;
+  if (open) $('detail').classList.add('open');
+  renderDetail();
+  nodeLayer.selectAll('g.node').classed('selected', n => n === d);
+  highlight(d);
+  if (url) history.replaceState(null, '', `?module=${S.name}#${d.key}`);
+}
+function goTo(d, pulse){
+  if (!d) return;
+  reveal(d);
+  if (S.focus && !S.focus.has(d.id)) S.focus = null;
+  select(d); update(S.root); centerNode(d);
+  nodeLayer.selectAll('g.node').classed('node--searched', false);
+  if (pulse) nodeLayer.selectAll('g.node').filter(n => n === d).classed('node--searched', true);
+}
+function nextUnfinished(){
+  const leaves = S.all.filter(d => !kidsOf(d));
+  const after = S.selected ? S.selected.id : 0;
+  const next = leaves.find(d => d.id > after && !d.done) || leaves.find(d => !d.done);
+  next ? goTo(next, true) : toast('Everything here is complete.');
+}
+
+/* ---------- details panel ---------- */
+async function copy(text){ try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Copy is not available here'); } }
+function codeBlock(code){
+  return el('div', { className: 'code' }, el('button', { textContent: 'Copy', onclick: () => copy(code) }), el('pre', {}, el('code', { textContent: code })));
+}
+const looksLikeCode = s => /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|TRUNCATE|SHOW|SET|GRANT|REVOKE|WHERE|ORDER BY|WITH|USE|CALL|DECLARE|FLUSH|START|COMMIT|ROLLBACK|LOAD|SAVEPOINT|--|mysql|sudo|brew|git |df\.|spark\.|sc\.|from pyspark)/.test(s);
+const outputBlock = text => el('div', { className: 'code out' }, el('span', { textContent: 'Output' }), el('pre', {}, el('code', { textContent: text })));
+function appendExample(body, data){
+  if (data.code) body.append(codeBlock(data.code));
+  if (data.output) body.append(outputBlock(data.output));
+}
+function appendContent(body, data){
+  if (!data.qa) { if (data.desc) body.append(el('p', { textContent: data.desc })); return appendExample(body, data); }
+  const answer = el('div', { hidden: true });
+  if (data.desc) answer.append(el('p', { textContent: data.desc }));
+  appendExample(answer, data);
+  const toggle = el('button', { className: 'btn primary reveal', textContent: 'Show answer', onclick: () => {
+    answer.hidden = !answer.hidden; toggle.textContent = answer.hidden ? 'Show answer' : 'Hide answer';
+  } });
+  body.append(toggle, answer);
+}
+function renderDetail(){
+  const d = S.selected; if (!d) return;
+  const path = d.ancestors().reverse().slice(0, -1);
+  $('crumbs').replaceChildren(...path.flatMap((a,i) => [i ? ' › ' : '', el('button', { textContent: short(a.data.name, 34), onclick: () => goTo(a) })]));
+  const title = $('detail-title');
+  title.textContent = d.data.name; title.classList.toggle('long', d.data.name.length > 90);
+  const body = $('detail-body'); body.replaceChildren();
+  appendContent(body, d.data);
+  for (const c of kidsOf(d) || []) {
+    const leaf = !kidsOf(c);
+    body.append(el('button', { className: 'child' + (c.done ? ' done' : ''), onclick: () => goTo(c) }, el('i'), el('span', { textContent: c.data.name })));
+    if (leaf && !c.data.qa) appendExample(body, c.data);
+  }
+  if (!body.childNodes.length && looksLikeCode(d.data.name)) body.append(codeBlock(d.data.name));
+  body.scrollTop = 0;
+  const b = $('d-done'); b.textContent = d.done ? '✓ Completed' : 'Mark complete'; b.className = 'btn ' + (d.done ? 'on' : 'primary');
+  $('d-expand').disabled = !kidsOf(d);
+}
+const closeDetail = () => { $('detail').classList.remove('open'); };
+
+/* ---------- search ---------- */
+let hits = [], cursor = -1, searchTimer;
+function marked(text, terms){
+  const low = text.toLowerCase(), out = []; let i = 0;
+  while (i < text.length) {
+    let at = -1, len = 0;
+    for (const t of terms) { const p = low.indexOf(t, i); if (p >= 0 && (at < 0 || p < at)) { at = p; len = t.length; } }
+    if (at < 0) break;
+    out.push(text.slice(i, at), el('mark', { textContent: text.slice(at, at + len) })); i = at + len;
+  }
+  out.push(text.slice(i)); return out;
+}
+function runSearch(){
+  const q = $('search-input').value.toLowerCase().trim(), box = $('search-results');
+  box.replaceChildren(); $('search-meta').textContent = ''; cursor = -1; hits = [];
+  nodeLayer?.selectAll('g.node').classed('node--searched', false);
+  if (!S || q.length < 2) return;
+  const terms = q.split(/\s+/);
+  const score = d => { const n = d.data.name.toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : terms.every(t => n.includes(t)) ? 3 : 4; };
+  const found = S.all.filter(d => terms.every(t => d.text.includes(t))).sort((a,b) => score(a) - score(b) || a.depth - b.depth);
+  hits = found.slice(0, 60);
+  $('search-meta').textContent = !found.length ? 'No results found.' : found.length > hits.length ? `Showing ${hits.length} of ${found.length} matches` : `${found.length} match${found.length > 1 ? 'es' : ''}`;
+  box.append(...hits.map(d => el('button', { className: 'result', onclick: () => pick(d) },
+    el('b', {}, ...marked(short(d.data.name, 90), terms)),
+    el('small', { textContent: d.ancestors().reverse().slice(1,-1).map(a => short(a.data.name, 24)).join(' › ') }))));
+}
+function pick(d){ if (mobile()) setSearchOpen(false); goTo(d, true); }
+function setSearchOpen(open){
+  $('directory-widget').classList.toggle('closed', !open);
+  $('directory-chevron').setAttribute('aria-expanded', open);
+}
+
+/* ---------- module switching ---------- */
+function placeSlider(){
+  const b = $(currentModule + '-btn'), s = $('switch-slider');
+  s.style.width = b.offsetWidth + 'px'; s.style.transform = `translateX(${b.offsetLeft}px)`; s.style.left = '0';
+  document.querySelectorAll('#module-switcher button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b); });
+}
+function show(name, key, animate){
+  currentModule = name; placeSlider();
+  $('search-input').value = ''; runSearch(); closeDetail(); notice('');
+  S = buildState(name);
+  if (!S) {
+    d3.select('#mindmap-container').html(''); svg = nodeLayer = null; refreshProgress();
+    notice(`Could not load data for the "${name}" tab. Make sure ${name}_data.js is in the same folder as index.html.`);
+    return;
+  }
+  document.title = S.data.name;
+  createSvg(); S.selected = null; S.focus = null; $('d-focus').textContent = 'Focus';
+  if (animate && !reduced) { svg.classed('mindmap-enter', true); const s = svg; setTimeout(() => s.classed('mindmap-enter', false), 460); }
+  update(S.root); refreshProgress();
+  const target = key && S.byKey.get(key);
+  if (target) goTo(target, true);
+}
+function switchModule(name, push = true){
+  if (isAnimating || name === currentModule) return;
+  isAnimating = true;
+  if (push) history.pushState(null, '', `?module=${name}`);
+  const key = push ? null : location.hash.slice(1);
+  const finish = () => { show(name, key, true); isAnimating = false; };
+  currentModule = name; placeSlider();
+  if (svg && !reduced) { svg.classed('mindmap-exit', true); setTimeout(finish, 400); } else finish();
+}
+const moduleFromUrl = () => { const m = new URLSearchParams(location.search).get('module'); return Object.hasOwn(MODULES, m || '') ? m : 'git'; };
+
+/* ---------- global UI ---------- */
+function makeDraggable(widget, handle = widget){
+  let dx, dy, sx, sy, moved = false;
+  handle.addEventListener('pointerdown', e => {
+    if (mobile() || e.button || e.target.closest('input')) return;
+    const r = widget.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; sx = e.clientX; sy = e.clientY; moved = false;
+    const onMove = ev => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+      moved = true; widget.classList.add('dragging');
+      widget.style.left = Math.max(8, Math.min(ev.clientX - dx, innerWidth - widget.offsetWidth - 8)) + 'px';
+      widget.style.top = Math.max(8, Math.min(ev.clientY - dy, innerHeight - widget.offsetHeight - 8)) + 'px';
+      widget.style.right = widget.style.bottom = 'auto';
     };
+    const stop = () => { widget.classList.remove('dragging'); removeEventListener('pointermove', onMove); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
+    addEventListener('pointermove', onMove); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
+  });
+  handle.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+}
+const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24"><path d="M20.4 15.4A9 9 0 018.6 3.6 9 9 0 1020.4 15.4z"/></svg>';
+function applyTheme(theme){
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  $('dark-mode-toggle').innerHTML = theme === 'dark' ? MOON : SUN;
+}
+function expandLevel(){
+  const shallow = d3.min(S.root.descendants().filter(d => d._children), d => d.depth);
+  if (shallow === undefined) return toast('Everything is expanded.');
+  const targets = S.root.descendants().filter(d => d._children && d.depth === shallow);
+  if (S.root.descendants().length + d3.sum(targets, d => d._children.length) > 900) return toast('Too large to expand at once. Expand a branch instead.');
+  targets.forEach(toggle); update(S.root); centerNode(S.selected && S.root.descendants().includes(S.selected) ? S.selected : S.root);
+}
 
-    function setupModuleSwitcher(activeModule) {
-        const gitBtn = document.getElementById('git-btn');
-        const mysqlBtn = document.getElementById('mysql-btn');
-        const pysparkBtn = document.getElementById('pyspark-btn');
-        const slider = document.getElementById('switch-slider');
+function init(){
+  let theme = store.get('theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(theme);
+  $('dark-mode-toggle').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); applyTheme(theme); };
+  makeDraggable($('directory-widget'), $('directory-header'));
+  makeDraggable($('controls-widget'));
+  if (mobile()) setSearchOpen(false);
+  $('directory-chevron').onclick = () => setSearchOpen($('directory-widget').classList.contains('closed'));
+  $('directory-header').querySelector('h2').onclick = () => { if (mobile()) setSearchOpen($('directory-widget').classList.contains('closed')); };
 
-        const setActiveStyles = (module) => {
-            let targetBtn;
-            if (module === 'mysql') targetBtn = mysqlBtn;
-            else if (module === 'pyspark') targetBtn = pysparkBtn;
-            else targetBtn = gitBtn;
+  document.querySelectorAll('#module-switcher button').forEach(b => b.onclick = () => switchModule(b.dataset.module));
+  $('collapse-all-btn').onclick = () => {
+    if (!S) return;
+    S.root.children?.forEach(c => walk(c, d => { if (d.children) { d._children = d.children; d.children = null; } }));
+    S.focus = null; S.selected = null; closeDetail(); history.replaceState(null, '', `?module=${S.name}`);
+    update(S.root); centerNode(S.root);
+  };
+  $('expand-btn').onclick = () => S && expandLevel();
+  $('next-btn').onclick = $('d-next').onclick = () => S && nextUnfinished();
+  $('d-done').onclick = () => setDone(S.selected, !S.selected.done);
+  $('d-focus').onclick = () => setFocus(S.focus ? null : S.selected);
+  $('d-expand').onclick = () => { const d = S.selected; reveal(d); walk(d, n => { if (n._children) { n.children = n._children; n._children = null; } }); update(d); centerNode(d); };
+  $('d-link').onclick = () => copy(location.href);
+  $('detail-close').onclick = closeDetail;
+  $('zoom-in').onclick = () => S && svg.transition().duration(300).call(zoom.scaleBy, 1.3);
+  $('zoom-out').onclick = () => S && svg.transition().duration(300).call(zoom.scaleBy, 1/1.3);
+  $('fit-btn').onclick = () => S && fit();
+  $('help-btn').onclick = () => $('help').hidden = !$('help').hidden;
+  $('progress-btn').onclick = () => $('progress-menu').hidden = !$('progress-menu').hidden;
+  addEventListener('pointerdown', e => {
+    if (!e.target.closest('#progress-menu,#progress-btn')) $('progress-menu').hidden = true;
+    if (!e.target.closest('#help,#help-btn')) $('help').hidden = true;
+  });
 
-            gitBtn.classList.remove('active');
-            mysqlBtn.classList.remove('active');
-            pysparkBtn.classList.remove('active');
-            
-            if (targetBtn) {
-                slider.style.width = targetBtn.offsetWidth + 'px';
-                slider.style.transform = `translateX(${targetBtn.offsetLeft}px)`;
-                targetBtn.classList.add('active');
-            }
-        };
+  $('export-btn').onclick = () => {
+    const out = {};
+    for (const m in MODULES) { const v = store.get(m + '-progress-v2') || store.get(m + '-progress'); if (v) out[m + (store.get(m + '-progress-v2') ? '-progress-v2' : '-progress')] = JSON.parse(v); }
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })), download: 'roadmap-progress.json' });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('import-btn').onclick = () => $('import-file').click();
+  $('import-file').onchange = async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text()); let n = 0;
+      for (const [k,v] of Object.entries(data)) if (/^(git|mysql|pyspark)-progress(-v2)?$/.test(k) && Array.isArray(v)) { store.set(k, JSON.stringify(v)); n++; }
+      if (!n) throw new Error('empty');
+      Object.keys(states).forEach(k => delete states[k]); show(currentModule); toast('Progress imported');
+    } catch { toast('That file is not a progress export.'); }
+    e.target.value = '';
+  };
+  $('reset-btn').onclick = () => {
+    if (!S || !confirm(`Reset all completed items in the ${currentModule} tab?`)) return;
+    S.all.forEach(d => d.done = false); saveProgress(); update(S.root); refreshProgress(); if (S.selected) renderDetail();
+  };
 
-        // Set initial slider position after a short delay to ensure correct rendering
-        setTimeout(() => setActiveStyles(activeModule), 100);
+  const input = $('search-input');
+  input.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!hits.length) return;
+      cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length;
+      [...$('search-results').children].forEach((c,i) => { c.classList.toggle('active', i === cursor); if (i === cursor) c.scrollIntoView({ block: 'nearest' }); });
+    } else if (e.key === 'Enter' && hits.length) pick(hits[Math.max(cursor, 0)]);
+  });
 
-        gitBtn.addEventListener('click', () => {
-            if (currentModule !== 'git' && !isAnimating) {
-                setActiveStyles('git');
-                switchModule('git');
-            }
-        });
-
-        mysqlBtn.addEventListener('click', () => {
-            if (currentModule !== 'mysql' && !isAnimating) {
-                setActiveStyles('mysql');
-                switchModule('mysql');
-            }
-        });
-        
-        pysparkBtn.addEventListener('click', () => {
-            if (currentModule !== 'pyspark' && !isAnimating) {
-                setActiveStyles('pyspark');
-                switchModule('pyspark');
-            }
-        });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('help').hidden || !$('progress-menu').hidden) { $('help').hidden = $('progress-menu').hidden = true; }
+      else if (document.activeElement === input) input.blur();
+      else if (S?.focus) setFocus(null);
+      else closeDetail();
+      return;
     }
+    if (!S || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea')) return;
+    if (e.key === '/') { e.preventDefault(); setSearchOpen(true); input.focus(); return; }
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button')) return;
+    const d = S.selected || S.root, sib = step => { const s = d.parent?.children; return s && s[s.indexOf(d) + step]; };
+    const go = n => { if (n) { select(n, { open: $('detail').classList.contains('open') }); centerNode(n); } };
+    const k = e.key;
+    if (k === 'ArrowUp') go(sib(-1));
+    else if (k === 'ArrowDown') go(sib(1));
+    else if (k === 'ArrowLeft') go(d.parent);
+    else if (k === 'ArrowRight') { if (d._children) { toggle(d); update(d); } go(d.children?.[0]); }
+    else if (k === 'Enter') { if (toggle(d)) { select(d, { open: false }); update(d); centerNode(d); } else select(d); }
+    else if (k === ' ') setDone(d, !d.done);
+    else if (k === 'f' || k === 'F') setFocus(S.focus ? null : d);
+    else if (k === 'n' || k === 'N') nextUnfinished();
+    else if (k === '0') fit();
+    else if (k === '+' || k === '=') $('zoom-in').click();
+    else if (k === '-') $('zoom-out').click();
+    else if (k === '?') $('help').hidden = !$('help').hidden;
+    else return;
+    e.preventDefault();
+  });
 
-    function switchModule(newModule) {
-        if (isAnimating || newModule === currentModule) return;
-        isAnimating = true;
-        
-        // Reset the search panel on tab switch
-        const searchInput = document.getElementById('search-input');
-        const searchResults = document.getElementById('search-results');
-        if (searchInput) searchInput.value = '';
-        if (searchResults) searchResults.innerHTML = '';
+  addEventListener('popstate', () => {
+    const m = moduleFromUrl();
+    if (m !== currentModule) switchModule(m, false);
+  });
+  addEventListener('resize', placeSlider);
+}
 
-        // Reset the zoom transform so the new module starts with a fresh view
-        currentTransform = null; 
-
-        const container = d3.select("#mindmap-container");
-        const oldSvg = container.select("svg");
-
-        if (oldSvg.node()) {
-            oldSvg.classed("mindmap-exit-active", true);
-
-            setTimeout(() => {
-                oldSvg.remove();
-                loadNewModule(newModule, container);
-            }, 400); // Match animation duration
-        } else {
-            loadNewModule(newModule, container);
-        }
-    }
-
-    function loadNewModule(newModule, container) {
-        const newData = (newModule === 'mysql') ? window.mysqlData : (newModule === 'pyspark') ? window.pysparkData : window.gitData;
-        document.title = newData.name;
-        initializeMindmap(newData);
-
-        const newSvg = container.select("svg");
-        newSvg.classed("mindmap-enter-active", true);
-        
-        currentModule = newModule;
-        const url = new URL(window.location);
-        url.searchParams.set('module', newModule);
-        window.history.pushState({}, '', url);
-
-        setTimeout(() => {
-            newSvg.classed("mindmap-enter-active", false);
-            isAnimating = false;
-        }, 400); // Match animation duration
-    }
-
-    function generateNodeId(d) {
-        // Create a stable ID based on depth and name
-        return `${d.depth}-${d.data.name.replace(/\s+/g, '-')}`;
-    }
-
-    function saveProgress(root, module) {
-        try {
-            const completedNodes = [];
-            root.each(d => {
-                if (d.data.completed) {
-                    completedNodes.push(generateNodeId(d));
-                }
-            });
-            localStorage.setItem(`${module}-progress`, JSON.stringify(completedNodes));
-        } catch (e) {
-            console.error("Failed to save progress to localStorage:", e);
-        }
-    }
-
-    function loadProgress(root, module) {
-        try {
-            const savedProgress = localStorage.getItem(`${module}-progress`);
-            if (savedProgress) {
-                const completedNodeIds = new Set(JSON.parse(savedProgress));
-                root.each(d => {
-                    if (completedNodeIds.has(generateNodeId(d))) {
-                        d.data.completed = true;
-                    }
-                });
-            }
-        } catch (e) {
-            console.error("Failed to load progress from localStorage:", e);
-        }
-    }
-
-
-    function initializeMindmap(data) {
-        // --- D3 Mind Map Visualization ---
-        const width = window.innerWidth;
-        const height = window.innerHeight;
-
-        // Clear container before appending a new SVG
-        d3.select("#mindmap-container").html("");
-
-        const svg = d3.select("#mindmap-container").append("svg")
-            .attr("width", width)
-            .attr("height", height)
-            .on("dblclick", (event) => {
-                if (isFocusModeActive) {
-                    event.stopPropagation();
-                    exitFocusMode();
-                }
-            });
-
-        const g = svg.append("g");
-
-        const zoom = d3.zoom()
-            .scaleExtent([0.1, 2])
-            .on("zoom", (event) => {
-                currentTransform = event.transform; // Store the transform on every zoom/pan
-                g.attr("transform", event.transform);
-            });
-
-        svg.call(zoom);
-
-        const treemap = d3.tree().nodeSize([40, 20]);
-
-        let root = d3.hierarchy(data, d => d.children);
-        const allNodes = root.descendants();
-        
-        loadProgress(root, currentModule);
-
-        root.x0 = height / 2;
-        root.y0 = 0;
-        
-        root.children.forEach(collapse);
-        
-        let i = 0;
-        update(root);
-
-        function collapse(d) {
-            if (d.children) {
-                d._children = d.children;
-                d._children.forEach(collapse);
-                d.children = null;
-            }
-        }
-        
-        function update(source) {
-            const duration = 400; // Increased duration for better animation visibility
-            const treeData = treemap(root);
-            
-            const nodes = treeData.descendants();
-            const links = treeData.descendants().slice(1);
-            
-            let maxLabelLength = 0;
-             nodes.forEach(d => {
-                maxLabelLength = Math.max(d.data.name.length, maxLabelLength);
-            });
-
-            nodes.forEach(d => { d.y = d.depth * (maxLabelLength * 9) });
-
-
-            // --- Nodes ---
-            const node = g.selectAll("g.node")
-                .data(nodes, d => d.id || (d.id = ++i));
-
-            const nodeEnter = node.enter().append("g")
-                .attr("class", "node")
-                .attr("transform", d => `translate(${source.y0},${source.x0})`)
-                .style("opacity", 1e-6) // Start nodes as transparent
-                .on("click", click)
-                .on("dblclick", (event, d) => {
-                    event.stopPropagation();
-                    if (isFocusModeActive) {
-                        exitFocusMode();
-                    } else {
-                        enterFocusMode(event, d);
-                    }
-                })
-                .on("mouseover", function(event, d) {
-                    const ancestors = d.ancestors();
-                    const ancestorIds = new Set(ancestors.map(node => node.id));
-
-                    g.selectAll('g.node')
-                        .filter(node_d => ancestorIds.has(node_d.id))
-                        .classed('node--ancestor-highlight', true)
-                        .raise();
-
-                    g.selectAll('path.link')
-                        .filter(link_d => ancestorIds.has(link_d.id) && link_d.parent && ancestorIds.has(link_d.parent.id))
-                        .classed('link--hover', true)
-                        .raise();
-                })
-                .on("mouseout", function(event, d) {
-                    g.selectAll('.node--ancestor-highlight').classed('node--ancestor-highlight', false);
-                    g.selectAll('.link--hover').classed('link--hover', false);
-                });
-            
-            const nodeContent = nodeEnter.append('g')
-                .attr('class', 'node-content');
-
-            nodeContent.append("rect")
-                .attr("class", "node-background")
-                .attr("width", 0)
-                .attr("height", 0);
-            
-            nodeContent.append("text")
-                .attr("dy", ".35em")
-                .text(d => d.data.name);
-
-            const checkboxGroup = nodeContent.append('g')
-                .attr('class', 'checkbox-group')
-                .on('click', toggleComplete);
-
-            // Add a larger, invisible rectangle to act as a generous click target.
-            checkboxGroup.append('rect')
-                .attr('width', 24)
-                .attr('height', 24)
-                .attr('x', -4)
-                .attr('y', -4)
-                .style('fill', 'transparent');
-
-            checkboxGroup.append('rect')
-                .attr('class', 'checkbox-rect')
-                .attr('width', 16)
-                .attr('height', 16);
-            
-            checkboxGroup.append('path')
-                .attr('class', 'checkmark')
-                .attr('d', 'M4 8l2.5 2.5L12 5');
-
-            nodeContent.append('path')
-                .attr('class', 'edge-marker')
-                .attr('d', 'M0,-5L6,0L0,5')
-                .style('fill', '#94a3b8')
-                .style('opacity', 0);
-
-            const nodeUpdate = nodeEnter.merge(node);
-            
-            nodeUpdate
-                .classed('leaf-node', d => !d.children && !d._children)
-                .classed('collapsed-node', d => !!d._children)
-                .classed('topic-node', d => !!d.children)
-                .classed('node--expanded-highlight', d => d.depth > 0 && !!d.children)
-                .classed('node--completed', d => d.data.completed);
-            
-            nodeUpdate.transition()
-                .duration(duration)
-                .attr("transform", d => `translate(${d.y},${d.x})`)
-                .style("opacity", 1) // Fade nodes in
-                .delay((d, i) => d.parent === source ? i * 20 : 0);
-            
-            nodeUpdate.each(function(d) {
-                const textNode = d3.select(this).select("text").node();
-                if (!textNode) return;
-                const bbox = textNode.getBBox();
-                
-                const checkboxWidth = 16;
-                const horizontalPadding = 12;
-                const internalSpacing = 8;
-                const rectHeight = 26;
-
-                const rectWidth = horizontalPadding + checkboxWidth + internalSpacing + bbox.width + horizontalPadding;
-                d.rectWidth = rectWidth;
-
-                d3.select(this).select(".node-background").transition()
-                    .duration(duration)
-                    .attr("width", rectWidth)
-                    .attr("height", rectHeight)
-                    .attr("x", 0)
-                    .attr("y", -rectHeight / 2);
-
-                const checkboxX = horizontalPadding;
-                d3.select(this).select(".checkbox-group")
-                    .transition()
-                    .duration(duration)
-                    .attr('transform', `translate(${checkboxX}, -8)`);
-                
-                const textX = checkboxX + checkboxWidth + internalSpacing;
-                d3.select(this).select("text").transition()
-                    .duration(duration)
-                    .attr("x", textX)
-                    .attr("text-anchor", "start");
-            });
-            
-            nodeUpdate.select('.checkmark').style('opacity', d => d.data.completed ? 1 : 0);
-            
-            nodeUpdate.select('.edge-marker')
-                .transition()
-                .duration(duration)
-                .attr('transform', d => `translate(${d.rectWidth}, 0)`)
-                .style('opacity', d => (d.children || d._children) ? 1 : 0);
-
-            const nodeExit = node.exit().transition()
-                .duration(duration)
-                .attr("transform", d => `translate(${source.y},${source.x})`)
-                .style("opacity", 1e-6) // Fade nodes out
-                .remove();
-            
-            nodeExit.select("rect").attr("width", 0).attr("height", 0);
-            
-            const link = g.selectAll("path.link")
-                .data(links, d => d.id);
-
-            const linkEnter = link.enter().insert("path", "g")
-                .attr("class", "link")
-                .attr('d', d => {
-                    const o = {x: source.x0, y: source.y0}
-                    return diagonal(o, o)
-                });
-            
-            linkEnter.each(function() {
-                const path = d3.select(this);
-                const totalLength = this.getTotalLength();
-                if(totalLength > 0) {
-                    path.attr("stroke-dasharray", `${totalLength} ${totalLength}`)
-                        .attr("stroke-dashoffset", totalLength)
-                        .transition()
-                        .duration(duration)
-                        .delay(duration / 2) 
-                        .attr("stroke-dashoffset", 0);
-                }
-            });
-                
-            const linkUpdate = linkEnter.merge(link);
-
-            linkUpdate.classed('link--expanded-highlight', d => d.depth > 0 && !!d.children)
-                .classed('link--completed', d => d.data.completed);
-
-            linkUpdate.transition()
-                .duration(duration)
-                .attr('d', d => diagonal(d, d.parent));
-            
-            link.exit().transition()
-                .duration(duration)
-                .attr('d', d => {
-                    const o = {x: source.x, y: source.y}
-                    return diagonal(o, o)
-                })
-                .remove();
-
-            nodes.forEach(d => {
-                d.x0 = d.x;
-                d.y0 = d.y;
-            });
-        }
-        
-        function click(event, d) {
-            if (event.defaultPrevented) return;
-            if (d.children) {
-                d._children = d.children;
-                d.children = null;
-            } else {
-                d.children = d._children;
-                d._children = null;
-            }
-            update(d);
-            centerNode(d);
-        }
-
-        function setCompletionStatus(node, status) {
-            node.data.completed = status;
-            const children = node.children || node._children;
-            if (children) {
-                children.forEach(child => setCompletionStatus(child, status));
-            }
-        }
-
-        function checkAndUpdateParents(node) {
-            if (!node.parent) {
-                return;
-            }
-            const parent = node.parent;
-            const siblings = parent.children || parent._children;
-            if (!siblings) {
-                return;
-            }
-            const allChildrenCompleted = siblings.every(child => child.data.completed);
-            if (parent.data.completed === allChildrenCompleted) {
-                return;
-            }
-            parent.data.completed = allChildrenCompleted;
-            checkAndUpdateParents(parent);
-        }
-
-        function toggleComplete(event, d) {
-            event.stopPropagation();
-            const newStatus = !d.data.completed;
-            setCompletionStatus(d, newStatus);
-            checkAndUpdateParents(d);
-            saveProgress(root, currentModule);
-            update(root);
-        }
-
-        function enterFocusMode(event, d) {
-            event.stopPropagation();
-            isFocusModeActive = true;
-            
-            const focusBranchIds = new Set();
-            d.ancestors().forEach(node => focusBranchIds.add(node.id));
-            d.descendants().forEach(node => focusBranchIds.add(node.id));
-
-            g.selectAll('.node, .link').classed('unfocused', true);
-            
-            g.selectAll('.node')
-                .filter(node => focusBranchIds.has(node.id))
-                .classed('unfocused', false);
-            
-            g.selectAll('.link')
-                .filter(link => focusBranchIds.has(link.id) && link.parent && focusBranchIds.has(link.parent.id))
-                .classed('unfocused', false);
-        }
-
-        function exitFocusMode() {
-            isFocusModeActive = false;
-            g.selectAll('.unfocused').classed('unfocused', false);
-        }
-
-        function diagonal(s, d) {
-            if (!d || typeof d.y === 'undefined' || typeof d.x === 'undefined' || !s || typeof s.y === 'undefined' || typeof s.x === 'undefined') {
-                return "M0,0C0,0,0,0,0,0";
-            }
-            const parentRightX = d.y + (d.rectWidth || 0);
-            const childLeftX = s.y;
-            
-            return `M ${parentRightX} ${d.x}
-                    C ${(parentRightX + childLeftX) / 2} ${d.x},
-                      ${(parentRightX + childLeftX) / 2} ${s.x},
-                      ${childLeftX} ${s.x}`;
-        }
-        
-        if (currentTransform) {
-            svg.call(zoom.transform, currentTransform);
-        } else {
-            const initialTransform = d3.zoomIdentity.translate(100, height / 2);
-            svg.call(zoom.transform, initialTransform);
-            currentTransform = initialTransform;
-        }
-
-        const collapseAllBtn = document.getElementById('collapse-all-btn');
-
-        collapseAllBtn.addEventListener('click', () => {
-            root.children.forEach(collapse);
-            update(root);
-        });
-
-        const searchInput = document.getElementById('search-input');
-        const searchResults = document.getElementById('search-results');
-        
-        if (searchHandler) {
-            searchInput.removeEventListener('input', searchHandler);
-        }
-
-        searchHandler = () => {
-            const searchTerm = searchInput.value.toLowerCase().trim();
-            searchResults.innerHTML = '';
-            g.selectAll("g.node").classed("node--searched", false);
-
-            if (searchTerm.length >= 2) {
-                const foundNodes = allNodes.filter(d => d.data.name.toLowerCase().includes(searchTerm));
-
-                if (foundNodes.length === 0) {
-                    searchResults.innerHTML = `<div class="p-2 text-slate-500">No results found.</div>`;
-                } else {
-                    foundNodes.forEach(d => {
-                        const resultItem = document.createElement('div');
-                        resultItem.className = 'result-item';
-                        resultItem.textContent = d.data.name;
-                        resultItem.addEventListener('click', () => {
-                            expandToNode(d);
-                            update(root);
-
-                            setTimeout(() => {
-                                g.selectAll("g.node").classed("node--searched", false);
-                                g.selectAll("g.node")
-                                    .filter(nodeData => nodeData.id === d.id)
-                                    .classed("node--searched", true);
-                                centerNode(d);
-                            }, 300);
-                        });
-                        searchResults.appendChild(resultItem);
-                    });
-                }
-            }
-            
-            // --- REVISED FIX for Panel Expansion ---
-            // If the panel is open, explicitly update its max-height to animate the size change
-            // as new search results are added or removed.
-            if (isSearchPanelOpen) {
-                const directoryContent = document.getElementById('directory-content');
-                directoryContent.style.maxHeight = directoryContent.scrollHeight + 'px';
-
-                // After the transition, set max-height to 'auto' so it can continue to
-                // resize dynamically if the user keeps typing.
-                const onTransitionEnd = () => {
-                    if (isSearchPanelOpen) { // Only set to auto if it hasn't been closed
-                        directoryContent.style.maxHeight = 'auto';
-                    }
-                    directoryContent.removeEventListener('transitionend', onTransitionEnd);
-                };
-                directoryContent.addEventListener('transitionend', onTransitionEnd, { once: true });
-            }
-        };
-        
-        searchInput.addEventListener('input', searchHandler);
-        
-        // --- FIX for Mobile Panel Expansion ---
-        // Use the new, more robust logic to set the initial state of the panel.
-        const directoryContent = document.getElementById('directory-content');
-        const directoryChevron = document.getElementById('directory-chevron');
-        
-        const openPanelInitially = () => {
-            directoryChevron.classList.remove('rotate-180');
-            directoryContent.style.maxHeight = directoryContent.scrollHeight + 'px';
-            const onTransitionEnd = () => {
-                if(isSearchPanelOpen) {
-                   directoryContent.style.maxHeight = 'auto';
-                }
-                directoryContent.removeEventListener('transitionend', onTransitionEnd);
-            };
-            directoryContent.addEventListener('transitionend', onTransitionEnd);
-        };
-
-        if (isSearchPanelOpen) {
-            // Use a timeout to ensure the DOM is fully rendered and scrollHeight is accurate.
-            setTimeout(openPanelInitially, 50);
-        } else {
-            directoryContent.style.maxHeight = '0px';
-            directoryChevron.classList.add('rotate-180');
-        }
-
-        function expandToNode(d) {
-            let current = d;
-            while (current.parent) {
-                if (current.parent._children) {
-                    current.parent.children = current.parent._children;
-                    current.parent._children = null;
-                }
-                current = current.parent;
-            }
-        }
-
-        function centerNode(d) {
-            const scale = currentTransform ? currentTransform.k : 1;
-            const x = -d.y * scale + width / 3;
-            const y = -d.x * scale + height / 2;
-            const transform = d3.zoomIdentity.translate(x, y).scale(scale);
-
-            svg.transition()
-                .duration(750)
-                .call(zoom.transform, transform);
-        }
-    }
-    
-    // Initialize the application
-    main();
-    </script>
+init();
+const fontsReady = document.fonts ? Promise.race([
+  Promise.all(["500 12px Inter", "700 12px Inter", "400 11px 'JetBrains Mono'"].map(f => document.fonts.load(f))).catch(() => {}),
+  new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+fontsReady.then(() => {
+  const key = location.hash.slice(1);
+  show(moduleFromUrl(), key, false);
+  placeSlider();
+});
+})();
+</script>
 </body>
 </html>
-

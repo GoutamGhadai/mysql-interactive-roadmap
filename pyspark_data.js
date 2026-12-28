@@ -1,536 +1,1709 @@
-/**
- * @file pyspark_roadmap_data.js
- * @description A comprehensive, hierarchical dataset for a PySpark learning roadmap.
- * This file contains detailed explanations and multiple code examples for each concept,
- * function, and command in the PySpark ecosystem.
- */
-window.pysparkData = {
-    "name": "The Ultimate PySpark Roadmap",
-    "children": [
-        {
-            "name": "Core Concepts & Architecture",
-            "children": [
-                { "name": "What is Apache Spark?", "children": [{"name":"Explanation: Apache Spark is a powerful, open-source, unified analytics engine designed for large-scale, distributed data processing. Its key feature is in-memory computation, which makes it significantly faster than older paradigms like MapReduce. It provides a comprehensive framework for various data tasks, including ETL, interactive queries (SQL), advanced analytics, machine learning, and real-time stream processing."}] },
-                { "name": "What is PySpark?", "children": [{"name":"Explanation: PySpark is the official Python API for Apache Spark. It allows developers to leverage the full power of Spark's distributed computing engine using the simple and expressive syntax of the Python language. It combines Python's rich data science libraries (like Pandas and Scikit-learn) with Spark's scalability, making it a dominant tool in the big data world."}] },
-                {
-                    "name": "Spark Architecture",
-                    "children": [
-                        {"name": "Driver Program", "children": [{"name":"Explanation: The Driver is the heart of a Spark application. It's the process where your main() function runs. Its primary responsibilities are to create the SparkSession, connect to the Cluster Manager, request resources (CPU, memory) for executors, and translate your PySpark code into a series of transformations and actions that are then scheduled as tasks for the executors."}]},
-                        {"name": "Cluster Manager", "children": [{"name":"Explanation: The Cluster Manager is responsible for allocating and managing resources across the cluster. The Driver program communicates with the Cluster Manager to request executor processes. Popular choices include:\n- **Standalone:** A simple manager included with Spark.\n- **YARN (Yet Another Resource Negotiator):** The resource manager for Hadoop, very common in production.\n- **Kubernetes:** An increasingly popular choice for deploying Spark on containerized infrastructure.\n- **Mesos:** A general-purpose cluster manager (less common now)."}]},
-                        {"name": "Executors", "children": [{"name":"Explanation: Executors are the worker processes that run on the cluster nodes (Worker Nodes). They are launched by the Cluster Manager at the request of the Driver. Each executor is responsible for two main things: 1) Executing the individual tasks assigned to it by the Driver. 2) Storing data partitions in its memory (caching) or on disk for the duration of the Spark application. They report their status and results back to the Driver."}]}
-                    ]
-                },
-                {
-                    "name": "Execution Flow: Job, Stage, Task",
-                    "children": [
-                        {"name": "Job", "children": [{"name":"Explanation: A Job is a parallel computation triggered by a Spark 'action' (e.g., `count()`, `collect()`, `save()`). Your entire PySpark script can contain multiple jobs, one for each action."}]},
-                        {"name": "Stage", "children": [{"name":"Explanation: Spark's DAG Scheduler breaks down each job into smaller sets of tasks called 'stages'. Stages are separated by 'wide transformations' (shuffles), where data needs to be redistributed across the network. Tasks within a stage can be executed in parallel without shuffling data."}]},
-                        {"name": "Task", "children": [{"name":"Explanation: A Task is the smallest unit of work in Spark. It's a single operation that runs on an executor, processing a single partition of data. For example, if you have a DataFrame with 100 partitions and apply a filter operation, Spark will launch 100 tasks (one for each partition) to execute that filter."}]},
-                        {"name": "DAG (Directed Acyclic Graph)", "children": [{"name":"Explanation: When you write PySpark code, you are building a logical plan of transformations. Spark's Catalyst Optimizer takes this plan, optimizes it, and converts it into a physical Directed Acyclic Graph (DAG). The 'DAG' represents the sequence of computations to be performed. It's 'directed' because it flows from input to output, and 'acyclic' because it cannot have circular dependencies. The DAG Scheduler uses this graph to create the physical plan of stages and tasks."}]}
-                    ]
-                },
-                {
-                    "name": "Types of Transformations",
-                    "children": [
-                        {"name": "Narrow Transformations", "children":[{"name":"Explanation: In a narrow transformation, each input partition contributes to only one output partition. This is highly efficient because it can be computed on a single node without any data movement or 'shuffle' across the network. \nExamples: `map`, `filter`, `withColumn`"}]},
-                        {"name": "Wide Transformations (Shuffles)", "children":[{"name":"Explanation: In a wide transformation, input partitions can contribute to many different output partitions. This requires Spark to perform a 'shuffle', which involves exchanging and re-distributing data across all executors on the network. Shuffles are computationally expensive and are a common performance bottleneck. \nExamples: `groupBy`, `reduceByKey`, `join`, `distinct`, `orderBy`"}]}
-                    ]
-                },
-                {
-                    "name": "Key Principles",
-                    "children": [
-                        {"name": "Lazy Evaluation", "children": [{"name":"Explanation: Transformations in Spark are 'lazy'. This means that when you call a transformation (like `filter()` or `withColumn()`), Spark doesn't execute it immediately. Instead, it adds it to the DAG. The actual computation is only triggered when you call an 'action' (like `show()` or `count()`). This allows Spark to see the entire workflow and optimize it before execution."}]},
-                        {"name": "Immutability", "children": [{"name":"Explanation: Spark's data structures (RDDs, DataFrames, Datasets) are immutable, meaning they cannot be changed after they are created. When you apply a transformation, you are not modifying the original DataFrame; you are creating a new one. This simplifies data consistency and makes fault tolerance easier to implement."}]},
-                        {"name": "Fault Tolerance", "children": [{"name":"Explanation: Spark achieves fault tolerance through its DAG. Since Spark knows the exact 'lineage' (the series of transformations) used to create any data partition, it can automatically recompute a lost partition on a different node if an executor fails. This provides resilience without requiring data replication."}]}
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "Setup & SparkSession",
-            "children": [
-                { "name": "Installation", "children": [
-                    {"name": "pip install pyspark", "children": [{"name":"Explanation: This is the most straightforward method for setting up PySpark for local development or on a single machine. It bundles a local Spark instance, so you don't need a separate Spark download. For more advanced use cases connecting to a cluster, you might install just the client library."}]},
-                    {"name": "Java Requirement", "children": [{"name":"Explanation: Spark is built on the Java Virtual Machine (JVM), and PySpark uses a library called Py4J to communicate with the JVM. Therefore, a compatible Java Development Kit (JDK) (versions 8, 11, or 17 are common) must be installed, and the `JAVA_HOME` environment variable must be set to point to its location."}]}
-                ]},
-                {
-                    "name": "The SparkSession",
-                    "children": [
-                        {"name": "from pyspark.sql import SparkSession", "children": [{"name":"Explanation: This line imports the necessary class to create a SparkSession."}]},
-                        {
-                            "name": "spark = SparkSession.builder.appName(\"MyApp\").getOrCreate()",
-                            "children": [{
-                                "name": "Explanation: This is the standard way to initialize the SparkSession, which is the unified entry point for all Spark functionality since Spark 2.0. \n- `.builder`: Accesses the builder pattern for constructing the session.\n- `.appName(\"MyApp\")`: Sets a custom name for your application, which is useful for identifying it in the Spark UI.\n- `.getOrCreate()`: Gets an existing SparkSession or creates a new one if none exists."
-                            }]
-                        },
-                        {
-                            "name": "sc = spark.sparkContext",
-                            "children": [{
-                                "name": "Explanation: The SparkContext is the original, lower-level entry point to Spark functionality that deals with RDDs. While most modern code uses the DataFrame API via the SparkSession, the SparkContext is still accessible and necessary for creating RDDs, using accumulators, or broadcasting variables."
-                            }]
-                        }
-                    ]
-                },
-                 {
-                     "name": "Configuration",
-                     "children": [
-                        {
-                            "name": ".config('spark.executor.memory', '4g')",
-                            "children": [
-                                {
-                                    "name": "Explanation: This method is used within the `SparkSession.builder` chain to set specific Spark configuration properties *before* the session is created. This is the preferred way to set foundational properties like memory allocation, number of cores, etc."
-                                },
-                                {
-                                    "name": "Example 1: Setting executor and driver memory",
-                                    "code": "spark = SparkSession.builder \\\n    .appName(\"ConfigExample1\") \\\n    .config(\"spark.executor.memory\", \"4g\") \\\n    .config(\"spark.driver.memory\", \"2g\") \\\n    .getOrCreate()"
-                                },
-                                {
-                                    "name": "Example 2: Enabling Arrow for faster Python/JVM data transfer",
-                                    "code": "spark = SparkSession.builder \\\n    .appName(\"ConfigExample2\") \\\n    .config(\"spark.sql.execution.arrow.pyspark.enabled\", \"true\") \\\n    .getOrCreate()"
-                                }
-                            ]
-                        },
-                        {
-                            "name": "spark.conf.set('spark.sql.shuffle.partitions', '200')",
-                            "children": [
-                                {
-                                    "name": "Explanation: This method is used to set a Spark configuration property *after* the SparkSession has already been created. This is useful for dynamically tuning properties during an interactive session or changing settings that don't require a context restart."
-                                },
-                                {
-                                    "name": "Example 1: Adjusting shuffle partitions dynamically",
-                                    "code": "# Initial session\nspark = SparkSession.builder.appName(\"RuntimeConfig\").getOrCreate()\n\n# Dynamically set a crucial performance tuning parameter\nspark.conf.set(\"spark.sql.shuffle.partitions\", 50)\n# ... run some queries ...\n\n# Adjust for a larger query\nspark.conf.set(\"spark.sql.shuffle.partitions\", 200)"
-                                },
-                                {
-                                    "name": "Example 2: Turning off adaptive query execution for debugging",
-                                    "code": "# Session is already running\n\n# Check the current value\ncurrent_value = spark.conf.get(\"spark.sql.adaptive.enabled\")\nprint(f\"AQE is currently: {current_value}\")\n\n# Disable it\nspark.conf.set(\"spark.sql.adaptive.enabled\", \"false\")\nprint(f\"AQE is now: {spark.conf.get('spark.sql.adaptive.enabled')}\")"
-                                }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "RDDs In-Depth (Legacy API)",
-            "children": [
-                {
-                    "name": "Creating RDDs",
-                    "children": [
-                        {
-                            "name": "sc.parallelize([1, 2, 3])",
-                            "children": [
-                                {"name":"Explanation: Creates a Resilient Distributed Dataset (RDD) from an existing Python collection (like a list or tuple) in the driver program. This is useful for prototyping and testing with small datasets."},
-                                {"name": "Example 1: Creating an RDD of numbers", "code": "numbers_list = [1, 2, 3, 4, 5]\nnumbers_rdd = sc.parallelize(numbers_list)"},
-                                {"name": "Example 2: Creating an RDD of key-value pairs", "code": "kv_list = [('a', 1), ('b', 2), ('c', 3)]\nkv_rdd = sc.parallelize(kv_list)"}
-                            ]
-                        },
-                        {
-                            "name": "sc.textFile('file.txt')",
-                            "children": [
-                                {"name":"Explanation: Reads a text file from a local path, HDFS, or any other Hadoop-supported file system, and creates an RDD where each element is a single line of text from the file."},
-                                {"name": "Example 1: Reading a local text file", "code": "# Assumes 'my_log.txt' is in the current directory\nlog_lines_rdd = sc.textFile('my_log.txt')"},
-                                {"name": "Example 2: Reading from HDFS", "code": "hdfs_path = 'hdfs:///user/data/shakespeare.txt'\nplay_rdd = sc.textFile(hdfs_path)"}
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "name": "RDD Transformations",
-                    "children": [
-                        {"name": "map(lambda x: x * 2)", "children":[{"name":"Applies a function to each element in the RDD and returns a new RDD with the results."}]},
-                        {"name": "flatMap(lambda x: x.split(' '))", "children":[{"name":"Similar to map, but each input item can be mapped to 0 or more output items. It flattens the results."}]},
-                        {"name": "filter(lambda x: x > 10)", "children":[{"name":"Returns a new RDD containing only the elements that satisfy a given condition."}]},
-                        {"name": "distinct()", "children":[{"name":"Returns a new RDD containing the unique elements from the source RDD."}]},
-                        {"name": "union(otherRDD)", "children":[{"name":"Returns a new RDD that contains all elements from both the source RDD and the argument RDD."}]}
-                    ]
-                },
-                {
-                    "name": "Pair RDD Transformations",
-                    "children": [
-                        {"name":"rdd.map(lambda x: (x, 1))", "children":[{"name":"A common pattern to create a Pair RDD (an RDD of key-value tuples) to prepare for aggregation."}]},
-                        {"name": "reduceByKey(lambda a, b: a + b)", "children":[{"name":"Explanation: A highly efficient wide transformation that aggregates values for each key. It performs partial aggregation on each node before shuffling the data, minimizing network traffic."}]},
-                        {"name": "groupByKey()", "children":[{"name":"Explanation: Groups all values for a given key into an iterable. It shuffles all key-value pairs, which can lead to out-of-memory errors if a key has a large number of values. `reduceByKey` or `aggregateByKey` are usually preferred."}]},
-                        {"name": "sortByKey()", "children":[{"name":"Explanation: Sorts the RDD by its key. The `ascending` argument can be set to `True` or `False`."}]},
-                        {"name": "join(otherPairRDD)", "children":[{"name":"Explanation: Performs an inner join between two Pair RDDs based on their keys. Left, right, and full outer joins are also available (`leftOuterJoin`, `rightOuterJoin`, `fullOuterJoin`)."}]}
-                    ]
-                },
-                {
-                    "name": "RDD Actions",
-                    "children": [
-                        {"name": "collect()", "children":[{"name":"Explanation: Fetches all elements of the RDD from the executors and returns them to the driver program as a Python list. This can cause the driver to run out of memory and should only be used on very small datasets."}]},
-                        {"name": "count()", "children":[{"name":"Explanation: Returns the total number of elements in the RDD."}]},
-                        {"name": "take(n)", "children":[{"name":"Explanation: Returns the first `n` elements from the RDD to the driver as a list."}]},
-                        {"name": "first()", "children":[{"name":"Explanation: A shortcut for `take(1)[0]`, it returns the very first element of the RDD."}]},
-                        {"name": "reduce(lambda a, b: a + b)", "children":[{"name":"Explanation: Aggregates all elements of the RDD using a specified commutative and associative function, returning the final result to the driver."}]},
-                        {"name": "saveAsTextFile('path')", "children":[{"name":"Explanation: Saves the content of the RDD as a set of text files in a specified directory. Each partition of the RDD will be saved as a separate file (`part-00000`, `part-00001`, etc.)."}]}
-                    ]
-                },
-                {
-                    "name": "Persistence",
-                    "children": [
-                        {
-                            "name":"rdd.cache()",
-                            "children":[
-                                {"name":"Explanation: A shortcut for `rdd.persist(StorageLevel.MEMORY_ONLY)`. It stores the RDD partitions in the memory of the executors. If an RDD is used multiple times in an application, caching it can provide a significant performance boost by avoiding recomputation."},
-                                {"name":"Example 1: Caching a filtered RDD", "code": "logs_rdd = sc.textFile(\"server.log\")\nerrors_rdd = logs_rdd.filter(lambda line: \"ERROR\" in line)\nerrors_rdd.cache()\n\n# First action: Triggers computation and caching\nprint(f\"Number of errors: {errors_rdd.count()}\")\n\n# Second action: Reuses the cached RDD, much faster\nfor error_line in errors_rdd.take(5):\n    print(error_line)"},
-                                {"name":"Example 2: Caching after a shuffle", "code": "word_counts_rdd = sc.textFile(\"book.txt\") \\\n    .flatMap(lambda line: line.split()) \\\n    .map(lambda word: (word, 1)) \\\n    .reduceByKey(lambda a, b: a + b)\n\nword_counts_rdd.cache() # Cache after the expensive reduceByKey\n\n# Use the cached RDD multiple times\nprint(f\"Total unique words: {word_counts_rdd.count()}\")\nprint(f\"Top 10 words: {word_counts_rdd.takeOrdered(10, key=lambda x: -x[1])}\")"}
-                            ]
-                        },
-                        {
-                            "name":"rdd.persist(StorageLevel.MEMORY_AND_DISK)",
-                            "children":[
-                                {"name":"Explanation: Allows you to persist the RDD with a specific storage level. This gives you more control over how the data is stored. Common levels include `MEMORY_ONLY`, `MEMORY_AND_DISK`, `MEMORY_ONLY_SER` (serialized), `DISK_ONLY`, and replicated versions like `MEMORY_ONLY_2` (stores on two nodes)."},
-                                {"name":"Example 1: Using MEMORY_AND_DISK for large RDDs", "code": "# RDD might be too large to fit entirely in memory\nlarge_rdd = sc.parallelize(range(10000000))\nfrom pyspark.storagelevel import StorageLevel\nlarge_rdd.persist(StorageLevel.MEMORY_AND_DISK)\n\n# Spark will store as many partitions in memory as possible,\n# and spill the rest to disk.\nprint(large_rdd.count()) # Action triggers persistence\nprint(large_rdd.sum()) # Reuses persisted data"},
-                                {"name":"Example 2: Using DISK_ONLY for fault tolerance", "code": "# Useful for very long lineage chains where re-computation would be slow\nfrom pyspark.storagelevel import StorageLevel\ncomplex_rdd = ... # a very complex set of transformations\ncomplex_rdd.persist(StorageLevel.DISK_ONLY)\n\n# Now, even if the executor fails, the data can be recovered from disk\n# without re-running the entire transformation chain.\nresult = complex_rdd.collect()"}
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "DataFrame API: Core Operations",
-            "children": [
-                 {
-                    "name": "Creating DataFrames",
-                    "children": [
-                        {
-                            "name": "spark.createDataFrame(data, schema)",
-                            "children": [
-                                {"name":"Explanation: Creates a DataFrame from a local Python collection, such as a list of lists, tuples, or `Row` objects. Providing a schema is recommended for performance and data type correctness."},
-                                {"name": "Example 1: From a list of tuples with schema inference", "code": "data = [('Alice', 34), ('Bob', 45), ('Charlie', 29)]\ncolumns = ['name', 'age']\ndf = spark.createDataFrame(data, columns)\ndf.show()"},
-                                {"name": "Example 2: From a list of rows with an explicit schema", "code": "from pyspark.sql.types import StructType, StructField, StringType, IntegerType\nfrom pyspark.sql import Row\n\nschema = StructType([\n    StructField(\"name\", StringType(), True),\n    StructField(\"age\", IntegerType(), True)\n])\ndata = [Row(name='Alice', age=34), Row(name='Bob', age=45)]\ndf = spark.createDataFrame(data, schema)\ndf.printSchema()"}
-                            ]
-                        },
-                        {
-                            "name": "spark.read.csv('path')",
-                            "children": [
-                                {"name":"Explanation: Reads data from an external source into a DataFrame. The DataFrameReader (`spark.read`) supports many formats like csv, json, parquet, orc, jdbc, etc."},
-                                {"name": "Example 1: Reading a CSV with options", "code": "df_csv = spark.read.csv('employees.csv', header=True, inferSchema=True)\ndf_csv.show()"},
-                                {"name": "Example 2: Reading a Parquet file (columnar format)", "code": "# Parquet is often preferred for performance as it includes the schema\ndf_parquet = spark.read.parquet('users.parquet')\ndf_parquet.printSchema()"}
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "name": "Inspecting Data",
-                    "children": [
-                        {"name": "df.show(5, truncate=False)", "children":[{"name":"Explanation: Displays the first `n` rows of the DataFrame in a tabular format. `truncate=False` prevents long string values from being cut off. `vertical=True` is useful for tables with many columns."}]},
-                        {"name": "df.printSchema()", "children":[{"name":"Explanation: Prints the schema of the DataFrame, showing column names, their data types (e.g., StringType, IntegerType), and whether they can contain null values."}]},
-                        {"name": "df.columns", "children":[{"name":"Explanation: Returns a Python list containing all the column names of the DataFrame."}]},
-                        {"name": "df.count()", "children":[{"name":"Explanation: An action that returns the total number of rows in the DataFrame."}]},
-                        {"name": "df.describe().show()", "children":[{"name":"Explanation: Computes basic statistical summaries for all numerical and string columns. For numerical columns, it includes count, mean, standard deviation, min, and max. For string columns, it shows count, min, max."}]},
-                        {"name": "df.summary().show()", "children":[{"name":"Explanation: An enhanced version of `describe()` that allows for custom statistics. By default, it computes count, mean, stddev, min, approximate percentiles (25%, 50%, 75%), and max for numerical columns."}]}
-                    ]
-                },
-                {
-                    "name": "Selecting, Renaming, & Dropping",
-                    "children": [
-                        {
-                            "name": "df.select('col1', 'col2')", "children": [
-                                {"name": "Explanation: Creates a new DataFrame containing only the specified columns."},
-                                {"name": "Example 1: Basic selection", "code": "employee_df.select('FirstName', 'Salary').show()"},
-                                {"name": "Example 2: Selection with expression", "code": "from pyspark.sql import functions as F\nemployee_df.select('FirstName', F.col('Salary') * 1.1).show()"}
-                            ]
-                        },
-                        {
-                            "name": "df.withColumnRenamed('old_name', 'new_name')", "children": [
-                                {"name": "Explanation: Returns a new DataFrame with a column renamed."},
-                                {"name": "Example 1: Renaming a single column", "code": "renamed_df = employee_df.withColumnRenamed('Salary', 'AnnualSalary')\nrenamed_df.columns"},
-                                {"name": "Example 2: Chaining renames", "code": "chained_df = employee_df \\\n    .withColumnRenamed('FirstName', 'first_name') \\\n    .withColumnRenamed('LastName', 'last_name')\nchained_df.show()"}
-                            ]
-                        },
-                        {
-                            "name": "df.drop('col1')", "children": [
-                                {"name": "Explanation: Returns a new DataFrame with the specified column(s) removed."},
-                                {"name": "Example 1: Dropping a single column", "code": "no_dept_df = employee_df.drop('DepartmentID')\nno_dept_df.columns"},
-                                {"name": "Example 2: Dropping multiple columns", "code": "minimal_df = employee_df.drop('DepartmentID', 'HireDate')\nminimal_df.show()"}
-                            ]
-                        },
-                        {
-                            "name": "Combined Example", "children": [
-                                {"name": "Selecting, renaming, and dropping in one chain", "code": "from pyspark.sql import functions as F\n\n# Assume df has columns: 'user_id', 'product_name', 'price', 'purchase_ts'\n\nfinal_df = df.select(\n        F.col('user_id'), \n        F.col('product_name'), \n        F.col('price')\n    ) \\\n    .withColumnRenamed('user_id', 'customer_id') \\\n    .withColumnRenamed('product_name', 'item')\n\nfinal_df.show()"}
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "name": "Filtering & Sorting",
-                    "children": [
-                        {
-                            "name": "df.filter(df['age'] > 21) or df.where(\"country = 'USA'\")", "children": [
-                                {"name": "Explanation: `filter()` and `where()` are aliases for the same operation. They return a new DataFrame containing only the rows that satisfy the given condition. You can use either column-based expressions (e.g., `df['age'] > 21`) or SQL-style strings (e.g., `\"country = 'USA'\"`)."},
-                                {"name": "Example 1 (Column Expression): Filtering sales data", "code": "high_value_sales = sales_df.filter((sales_df['amount'] > 1000) & (sales_df['region'] == 'West'))\nhigh_value_sales.show()"},
-                                {"name": "Example 2 (SQL String): Filtering user data", "code": "active_users_df = users_df.where(\"status = 'active' AND last_login >= '2023-01-01'\")\nactive_users_df.show()"}
-                            ]
-                        },
-                        {
-                            "name": "df.sort('age', ascending=False) or df.orderBy(F.col('age').desc())", "children": [
-                                {"name": "Explanation: `sort()` and `orderBy()` are also aliases. They return a new DataFrame with rows sorted by the specified column(s). You can specify ascending or descending order."},
-                                {"name": "Example 1 (Simple Sort): Sorting employees by salary", "code": "highest_paid_df = employees_df.sort('salary', ascending=False)\nhighest_paid_df.show(5)"},
-                                {"name": "Example 2 (Multi-column Sort): Sorting products by category then price", "code": "from pyspark.sql import functions as F\nproducts_sorted_df = products_df.orderBy(F.col('category').asc(), F.col('price').desc())\nproducts_sorted_df.show()"}
-                            ]
-                        },
-                         {
-                            "name": "Combined Example", "children": [
-                                {"name": "Filtering and then sorting the results", "code": "from pyspark.sql import functions as F\n\n# Find all employees in the 'Engineering' department and sort them by hire date\nengineers_by_date = employees_df \\\n    .filter(F.col('department') == 'Engineering') \\\n    .orderBy(F.col('hire_date').asc())\n\nengineers_by_date.show()"}
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "name": "Adding & Modifying Columns",
-                    "children": [
-                        {
-                            "name": "df.withColumn('new_col', expression)", "children": [
-                                {"name": "Explanation: This is the primary method for adding a new column or replacing an existing one. It returns a new DataFrame with the added/modified column. The second argument is a Column expression that defines the new column's values."},
-                                {"name": "Example 1: Adding a column with a bonus calculation", "code": "from pyspark.sql import functions as F\ndf_with_bonus = employees_df.withColumn('bonus', F.col('salary') * 0.1)\ndf_with_bonus.show()"},
-                                {"name": "Example 2: Modifying an existing column (e.g., converting case)", "code": "df_upper_case = employees_df.withColumn('name', F.upper(F.col('name')))\ndf_upper_case.show()"}
-                            ]
-                        },
-                         {
-                            "name": "F.when(condition, val1).otherwise(val2)", "children": [
-                                {"name": "Explanation: This function is Spark's equivalent of an IF/ELSE statement. It's used inside `withColumn` to create a new column based on conditional logic. You can chain multiple `.when()` calls for more complex logic (like a CASE WHEN statement in SQL)."},
-                                {"name": "Example 1: Creating a seniority level column", "code": "from pyspark.sql import functions as F\ndf_seniority = employees_df.withColumn('seniority', \n    F.when(F.col('years_experience') >= 10, 'Senior')\n     .when(F.col('years_experience') >= 5, 'Mid-Level')\n     .otherwise('Junior')\n)\ndf_seniority.show()"},
-                                {"name": "Example 2: Flagging high-priority orders", "code": "from pyspark.sql import functions as F\ndf_priority = orders_df.withColumn('is_priority', \n    F.when((F.col('order_total') > 500) | (F.col('customer_type') == 'Premium'), True)\n     .otherwise(False)\n)\ndf_priority.show()"}
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "name": "Handling Duplicates",
-                    "children": [
-                        {
-                            "name": "df.distinct()",
-                            "children":[
-                                {"name":"Explanation: Returns a new DataFrame containing only the unique rows from the original DataFrame. It considers all columns to determine uniqueness."},
-                                {"name": "Example 1: Getting distinct rows from a simple dataset", "code": "data = [('A', 1), ('B', 2), ('A', 1), ('C', 3)]\ndf = spark.createDataFrame(data, ['letter', 'number'])\ndf.distinct().show() # Shows ('A', 1), ('B', 2), ('C', 3)"},
-                                {"name": "Example 2: Counting distinct users", "code": "# event_logs_df might have multiple rows per user\ndistinct_users = event_logs_df.select('user_id').distinct()\nprint(f\"Total distinct users: {distinct_users.count()}\")"}
-                            ]
-                        },
-                        {
-                            "name": "df.dropDuplicates(['col1', 'col2'])",
-                            "children":[
-                                {"name":"Explanation: Returns a new DataFrame where duplicate rows are dropped based on a specified subset of columns. If no columns are specified, it behaves exactly like `distinct()`."},
-                                {"name": "Example 1: Dropping duplicates based on name", "code": "data = [('Alice', 'HR', 1), ('Bob', 'IT', 2), ('Alice', 'Sales', 3)]\ndf = spark.createDataFrame(data, ['name', 'dept', 'id'])\n# Keep the first occurrence of each name\ndf.dropDuplicates(['name']).show()"},
-                                {"name": "Example 2: Getting the latest record for each product", "code": "# Assuming df has product_id, price, and timestamp\n# We want the most recent price for each product\nlatest_prices_df = df.orderBy(F.col('timestamp').desc()).dropDuplicates(['product_id'])\nlatest_prices_df.show()"}
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "pyspark.sql.functions In-Depth",
-            "children": [
-                 {
-                     "name": "Column & Expression Functions",
-                     "children": [
-                         {"name":"col(), column()", "children":[{"name":"Explanation: Selects a column from a DataFrame by name."}]},
-                         {"name":"lit()", "children":[{"name":"Explanation: Creates a Column of literal value."}]},
-                         {"name":"expr()", "children":[{"name":"Explanation: Parses a SQL expression string into a Column."}]},
-                         {"name":"broadcast()", "children":[{"name":"Explanation: Hints to Spark that a DataFrame should be broadcasted when used in a join."}]}
-                     ]
-                 },
-                 {
-                     "name": "Null & Conditional Functions",
-                     "children": [
-                         {"name":"coalesce()", "children":[{"name":"Explanation: Returns the first non-null value from a set of columns."}]},
-                         {"name":"when() / otherwise()", "children":[{"name":"Explanation: Provides if-then-else conditional logic."}]},
-                         {"name":"isnull(), isnotnull()", "children":[{"name":"Explanation: Returns true if the column is null or not null, respectively."}]},
-                         {"name":"nvl()", "children":[{"name":"Explanation: A two-argument version of coalesce, returns the second value if the first is null."}]}
-                     ]
-                 },
-                 {
-                     "name": "Aggregate Functions",
-                     "children": [
-                        {"name":"df.groupBy('dept').agg(F.sum('salary').alias('total_salary'))", "children":[{"name":"Explanation: Used with `groupBy` or `agg` to perform calculations on a group of rows and return a single value."}]},
-                        {"name":"count(), countDistinct()", "children":[{"name":"Explanation: `count` returns the number of items in a group. `countDistinct` returns the number of unique items."}]},
-                        {"name":"avg(), mean()", "children":[{"name":"Explanation: Both calculate the average value of a column within a group."}]},
-                        {"name":"sum(), sumDistinct()", "children":[{"name":"Explanation: `sum` calculates the total value of a column. `sumDistinct` calculates the sum of only the unique values."}]},
-                        {"name":"min(), max()", "children":[{"name":"Explanation: Find the minimum and maximum values in a column within a group."}]},
-                        {"name":"collect_list(), collect_set()", "children":[{"name":"Explanation: Collects all values from a group into an array. `collect_list` keeps all values, `collect_set` keeps unique values."}]},
-                        {"name":"variance(), stddev()", "children":[{"name":"Explanation: Calculate the variance and standard deviation of a group."}]},
-                        {"name":"kurtosis(), skewness()", "children":[{"name":"Explanation: Compute the kurtosis and skewness of a group, measuring tail extremity and symmetry of the distribution."}]},
-                        {"name":"corr(), covar_pop(), covar_samp()", "children":[{"name":"Explanation: Compute the correlation, population covariance, and sample covariance between two columns."}]}
-                    ]
-                 },
-                {
-                    "name": "Window Functions",
-                    "children": [
-                        {"name":"from pyspark.sql.window import Window", "children":[{"name":"Explanation: Window functions perform a calculation across a set of table rows that are somehow related to the current row."}]},
-                        {"name":"windowSpec = Window.partitionBy('dept').orderBy('salary')", "children":[{"name":"Explanation: Defines the 'window' or group of rows. `partitionBy` creates groups, and `orderBy` sorts rows within them."}]},
-                        {"name":"row_number(), rank(), dense_rank()", "children":[{"name":"Explanation: `row_number()` gives a unique number. `rank()` gives same rank for ties with a gap. `dense_rank()` gives same rank for ties with no gap."}]},
-                        {"name":"percent_rank(), ntile(n)", "children":[{"name":"Explanation: `percent_rank` calculates the relative rank. `ntile(n)` splits rows into `n` ranked groups."}]},
-                        {"name":"lag(col, offset), lead(col, offset)", "children":[{"name":"Explanation: `lag` accesses a previous row's value. `lead` accesses a subsequent row's value."}]}
-                    ]
-                },
-                {
-                    "name": "String Functions",
-                    "children": [
-                        {"name":"concat_ws('-', F.col('first'), F.col('last'))", "children":[{"name":"Explanation: Concatenates multiple string columns with a specified delimiter."}]},
-                        {"name":"split(col, pattern), array_join(array, delimiter)", "children":[{"name":"Explanation: `split` divides a string into an array. `array_join` does the opposite."}]},
-                        {"name":"upper(col), lower(col), initcap(col)", "children":[{"name":"Explanation: Convert a string column to upper case, lower case, or title case."}]},
-                        {"name":"trim(col), ltrim(col), rtrim(col)", "children":[{"name":"Explanation: Remove whitespace from both, left, or right sides of a string."}]},
-                        {"name":"substring(col, pos, len)", "children":[{"name":"Explanation: Extracts a substring of a specified length starting at a given position."}]},
-                        {"name":"regexp_replace(col, pattern, replacement)", "children":[{"name":"Explanation: Replaces substrings that match a regular expression."}]},
-                        {"name":"rlike(str, regexp)", "children":[{"name":"Explanation: A boolean function that returns true if the string matches the regular expression."}]}
-                    ]
-                },
-                {
-                    "name": "Date & Timestamp Functions",
-                    "children": [
-                        {"name":"current_date(), current_timestamp()", "children":[{"name":"Explanation: Returns the current date or timestamp at the start of the query."}]},
-                        {"name":"to_date(col, format), to_timestamp(col, format)", "children":[{"name":"Explanation: Parses a string column into a Date or Timestamp Type."}]},
-                        {"name":"date_format(col, format)", "children":[{"name":"Explanation: Converts a date/timestamp into a string with a specified format."}]},
-                        {"name":"datediff(end, start), months_between(end, start)", "children":[{"name":"Explanation: Returns the difference in days or months between two dates."}]},
-                        {"name":"date_add(col, days), date_sub(col, days), add_months(col, months)", "children":[{"name":"Explanation: Adds or subtracts days or months from a date."}]},
-                        {"name":"year(), month(), dayofmonth(), weekofyear(), quarter()", "children":[{"name":"Explanation: Extracts the specified unit from a date/timestamp."}]},
-                        {"name":"trunc(date, format), date_trunc(format, timestamp)", "children":[{"name":"Explanation: Truncates a date or timestamp to a specified unit (e.g., 'year', 'month')."}]}
-                    ]
-                },
-                {
-                    "name": "Array & Map Functions",
-                    "children": [
-                        {"name":"explode(col), posexplode(col)", "children":[{"name":"Explanation: `explode` creates a new row for each element in an array. `posexplode` also includes the element's position."}]},
-                        {"name":"array_contains(col, value)", "children":[{"name":"Explanation: Returns true if the array column contains the specified value."}]},
-                        {"name":"size(col)", "children": [{"name": "Explanation: Returns the length of an array or map column."}]},
-                        {"name":"flatten(col)", "children": [{"name": "Explanation: Flattens an array of arrays into a single array."}]},
-                        {"name":"arrays_zip(col1, col2)", "children":[{"name":"Explanation: Creates an array of structs combining elements from input arrays."}]},
-                        {"name":"map_keys(col), map_values(col)", "children":[{"name":"Explanation: Returns an array containing the keys or values of a map."}]}
-                    ]
-                },
-                {
-                    "name": "Mathematical Functions",
-                    "children": [
-                        {"name":"round(), floor(), ceil()", "children":[{"name":"Explanation: Standard rounding functions for numerical columns."}]},
-                        {"name":"abs()", "children":[{"name":"Explanation: Computes the absolute value."}]},
-                        {"name":"sqrt(), pow(base, exp)", "children":[{"name":"Explanation: Computes the square root or raises a number to a power."}]},
-                        {"name":"log(), log10(), exp()", "children":[{"name":"Explanation: Computes natural log, base-10 log, and Euler's number `e` raised to a power."}]}
-                    ]
-                },
-                {
-                    "name": "JSON Functions",
-                    "children": [
-                        {"name":"get_json_object(col, path)", "children":[{"name":"Explanation: Extracts a JSON object from a JSON string based on a JSON path."}]},
-                        {"name":"from_json(col, schema)", "children":[{"name":"Explanation: Parses a JSON string column into a struct or array with a given schema."}]},
-                        {"name":"to_json(col)", "children":[{"name":"Explanation: Converts a struct or array column into a JSON string."}]}
-                    ]
-                },
-                 {
-                    "name": "Special & Utility Functions",
-                    "children": [
-                        {"name":"monotonically_increasing_id()", "children":[{"name":"Explanation: Generates a globally unique and monotonically increasing 64-bit integer ID. Not guaranteed to be consecutive."}]},
-                        {"name":"spark_partition_id()", "children":[{"name":"Explanation: Returns the ID of the Spark partition the row belongs to."}]},
-                        {"name":"input_file_name()", "children":[{"name":"Explanation: Returns the name of the file the row was read from."}]},
-                         {"name":"uuid()", "children":[{"name":"Explanation: Generates a universally unique identifier string."}]}
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "Advanced Operations",
-            "children": [
-                { "name": "Joins", "children": [
-                    {"name": "df_A.join(df_B, df_A.id == df_B.id, 'inner')", "children": [{"name": "Explanation: Merges two DataFrames based on a join condition. The third argument specifies the join type."}]},
-                    {"name": "Join Types", "children": [{"name":"- **inner**: Default. Keeps rows with keys that exist in both DataFrames.\n- **outer**: Keeps all rows from both DataFrames, filling with nulls where keys don't match.\n- **left** (or **left_outer**): Keeps all rows from the left DataFrame.\n- **right** (or **right_outer**): Keeps all rows from the right DataFrame.\n- **left_semi**: Like an inner join, but only returns columns from the left DataFrame.\n- **left_anti**: Returns rows from the left DataFrame that do NOT have a match in the right DataFrame."}]}
-                ]},
-                { "name": "Complex Aggregations", "children": [
-                    {"name":"df.cube('col1', 'col2').count()", "children":[{"name":"Explanation: Creates aggregations for all possible combinations of the grouping columns. For ('col1', 'col2'), it would calculate aggregations for (col1, col2), (col1), (col2), and an overall total."}]},
-                    {"name":"df.rollup('col1', 'col2').count()", "children":[{"name":"Explanation: Creates hierarchical subtotals from left to right. For ('col1', 'col2'), it would calculate aggregations for (col1, col2), (col1), and an overall total, but NOT for (col2) alone."}]}
-                ]},
-                { "name": "Pivoting", "children": [{"name":"df.groupBy('dept').pivot('year').sum('sales')", "children":[{"name":"Explanation: Rotates a table by turning unique values from one column (the pivot column, 'year' here) into their own separate columns. It requires an aggregate function to be specified."}]}]},
-                { "name": "User-Defined Functions (UDFs)", "children": [
-                    {"name":"from pyspark.sql.functions import udf", "children":[{"name":"Explanation: UDFs allow you to define your own custom functions in Python and apply them to DataFrame columns. While powerful, they should be used as a last resort because Spark cannot optimize the Python code, leading to slower performance compared to native Spark functions. It involves serializing data between the JVM and Python, which is expensive."}]},
-                    {"name":"@udf(StringType()) def my_udf(s): return s.upper()", "children":[{"name":"Explanation: The `@udf` decorator is used to register a Python function as a UDF. You must specify the return data type (e.g., `StringType()`, `IntegerType()`) for Spark to understand the schema."}]},
-                    {"name":"df.withColumn('upper_name', my_udf(df.name))", "children":[{"name":"Explanation: Once registered, the UDF can be called just like any other Spark function on a column."}]}
-                ]}
-            ]
-        },
-         {
-            "name": "Performance Tuning & Optimization",
-            "children": [
-                { "name": "Understanding the Spark UI", "children": [
-                    {"name": "Jobs", "children":[{"name":"Shows a list of all jobs (triggered by actions) in your application. Useful for getting a high-level overview and identifying long-running actions."}]},
-                    {"name": "Stages", "children":[{"name":"Drills down into a job to show its stages. A high number of stages often indicates multiple shuffles. Look for stages with long run times or high data shuffle."}]},
-                    {"name": "Tasks", "children":[{"name":"Shows individual tasks within a stage. The summary statistics here can help identify data skew (if some tasks take much longer than the median)."}]}
-                ]},
-                { "name": "Partitioning", "children": [
-                    {"name": "spark.sql.shuffle.partitions", "children":[{"name":"Explanation: The most crucial tuning parameter. It controls the number of partitions that are created after a shuffle operation (like a `groupBy` or `join`). Too few partitions can lead to memory issues and lack of parallelism. Too many can create excessive overhead."}]},
-                    {"name": "df.repartition(num, col)", "children": [{"name":"Explanation: Performs a full shuffle of the data to create a specific number of partitions. Can be used to increase or decrease partitions. Partitioning by a column (`col`) is often used to optimize subsequent joins on that same column."}]},
-                    {"name": "df.coalesce(num)", "children": [{"name":"Explanation: An optimized way to *decrease* the number of partitions. It avoids a full shuffle by combining existing partitions on the same executor, making it much more efficient than `repartition` for this purpose."}]}
-                ]},
-                { "name": "Caching / Persistence", "children": [
-                    {"name": "df.cache()", "children": [{"name":"Explanation: A shorthand for `df.persist(StorageLevel.MEMORY_ONLY)`. It's a directive to Spark to store the DataFrame in memory after it's first computed."}]},
-                    {"name": "df.persist()", "children": [{"name":"Explanation: Use when a DataFrame is used multiple times in your code, especially after an expensive transformation. Caching it avoids re-computation. Always remember to call `.unpersist()` on the DataFrame when you are finished with it to free up memory."}]}
-                ]},
-                { "name": "Broadcast Joins", "children": [
-                    {"name": "Scenario: Joining a large DataFrame with a small one.", "children":[{"name":"Explanation: The default join strategy is a shuffle join, which is expensive. If one DataFrame is small enough to fit in the memory of each executor, a broadcast join is much more efficient."}]},
-                    {"name": "F.broadcast(small_df).join(large_df, ...)", "children":[{"name":"Explanation: Spark's optimizer often performs this automatically based on the `spark.sql.autoBroadcastJoinThreshold` setting. However, you can explicitly hint to Spark using the `F.broadcast()` function to broadcast the small DataFrame to all executors, avoiding the shuffle of the large DataFrame."}]}
-                ]},
-                { "name": "Handling Data Skew", "children": [
-                    {"name": "What is it?", "children":[{"name":"Data skew occurs when data is unevenly distributed across partitions. For example, in a `groupBy('city')` operation, the partition for 'New York' might be massive while the one for 'Omaha' is tiny. This causes the task processing the 'New York' partition to become a bottleneck, slowing down the entire stage."}]},
-                    {"name": "Salting", "children":[{"name":"Explanation: A common technique to mitigate skew. It involves adding a random key (the 'salt') to the skewed keys. For example, instead of joining on `user_id`, you join on `concat(user_id, '_', floor(rand() * N))`. This distributes the data for the skewed key across `N` different partitions, allowing for parallel processing."}]}
-                ]},
-                { "name": "Adaptive Query Execution (AQE)", "children": [
-                    {"name": "spark.sql.adaptive.enabled = True", "children":[{"name":"Explanation: A powerful optimization framework in Spark 3.x that adjusts query plans at runtime based on the actual data statistics. It can dynamically coalesce shuffle partitions, switch join strategies (e.g., from shuffle sort-merge to broadcast hash join), and optimize joins with data skew."}]}
-                ]}
-            ]
-        },
-        {
-            "name": "Structured Streaming",
-            "children": [
-                { "name": "Core Concepts", "children": [
-                    {"name": "Unbounded Table Model", "children": [{"name":"The fundamental idea of Structured Streaming is to treat a live data stream as a table that is continuously being appended to. This allows you to apply the same DataFrame API operations (select, filter, groupBy, etc.) to streaming data as you would to static data."}]},
-                    {"name": "Micro-batch Processing", "children":[{"name":"The engine processes streaming data in small, discrete batches. It periodically checks the streaming source and runs a batch query on any new data that has arrived since the last batch. This provides end-to-end exactly-once fault tolerance guarantees."}]}
-                ]},
-                { "name": "Reading & Writing Streams", "children": [
-                    {"name": "readStream", "children": [{"name":"The entry point for reading streaming data, e.g., `spark.readStream.format('kafka')...load()`."}]},
-                    {"name": "writeStream", "children": [{"name":"The entry point for writing streaming data to a sink, e.g., `df.writeStream.format('parquet').outputMode('append').start('path')`."}]},
-                    {"name": "Sources & Sinks", "children": [{"name":"Common sources (inputs) and sinks (outputs) include Kafka, Kinesis, Event Hubs, and file systems (CSV, JSON, Parquet, Delta Lake). Special sinks like 'console' and 'memory' are available for debugging."}]}
-                ]},
-                { "name": "Windowing & Watermarking", "children": [
-                    {"name": "Tumbling Windows", "children": [{"name":"Grouping data into fixed-size, non-overlapping time windows, e.g., `F.window('event_time', '5 minutes')` to count events every 5 minutes."}]},
-                    {"name": "Watermarking", "children": [{"name":"`df.withWatermark('event_time', '10 minutes')`. A watermark is a mechanism that tells the streaming engine how late to expect data to arrive. It allows the engine to manage and clean up old state for windowed aggregations, which is crucial for long-running streams."}]}
-                ]}
-            ]
-        },
-        {
-            "name": "Machine Learning with MLlib",
-            "children": [
-                { "name": "MLlib Concepts", "children": [
-                    {"name": "Based on the DataFrame API.", "children": [{"name":"Modern MLlib uses DataFrames as the primary data structure, allowing for easy integration with the rest of the Spark ecosystem."}]},
-                    {"name": "Transformer", "children":[{"name":"An algorithm which can transform one DataFrame into another DataFrame. For example, a feature transformer that creates a new column, or a trained model that adds a prediction column."}]},
-                    {"name": "Estimator", "children":[{"name":"An algorithm which can be fit on a DataFrame to produce a Transformer. For example, a classification algorithm like `LogisticRegression` is an Estimator. When you call its `.fit()` method, it produces a `LogisticRegressionModel`, which is a Transformer."}]},
-                    {"name": "Pipeline", "children":[{"name":"A `Pipeline` chains multiple Transformers and Estimators together to specify an ML workflow. This helps to ensure the same sequence of feature processing steps is applied to both training and test data."}]}
-                ]},
-                { "name": "Feature Engineering", "children": [
-                    {"name": "VectorAssembler", "children":[{"name":"A crucial transformer that combines a list of columns into a single vector column, which is the required input format for most MLlib algorithms."}]},
-                    {"name": "StringIndexer", "children":[{"name":"An estimator that converts a column of string labels into a column of numerical indices."}]},
-                    {"name": "OneHotEncoder", "children":[{"name":"A transformer that maps a column of label indices to a column of binary vectors, with at most a single one-value."}]},
-                    {"name": "StandardScaler", "children":[{"name":"An estimator that scales features to have zero mean and unit standard deviation."}]}
-                ]},
-                { "name": "Modeling & Evaluation", "children": [
-                    {"name": "Classification", "children":[{"name":"Algorithms: `LogisticRegression`, `DecisionTreeClassifier`, `RandomForestClassifier`, `GradientBoostedTreeClassifier`"}]},
-                    {"name": "Regression", "children":[{"name":"Algorithms: `LinearRegression`, `GeneralizedLinearRegression`, `DecisionTreeRegressor`"}]},
-                    {"name": "Clustering", "children":[{"name":"Algorithms: `KMeans`, `LDA`, `GaussianMixture`"}]},
-                    {"name": "Evaluators", "children":[{"name":"Tools to assess model performance, e.g., `BinaryClassificationEvaluator` (for AUC), `MulticlassClassificationEvaluator` (for F1-score, accuracy), `RegressionEvaluator` (for RMSE)."}]}
-                ]}
-            ]
-        },
-        {
-            "name": "Ecosystem & Deployment",
-            "children": [
-                { "name": "Delta Lake", "children": [{"name":"An open-source storage layer that brings ACID transactions, scalable metadata handling, and time travel (data versioning) capabilities to Spark. It's built on top of Parquet and is designed to build reliable and performant data lakes."}]},
-                { "name": "MLflow", "children": [{"name":"An open-source platform for managing the complete machine learning lifecycle. It includes tools for tracking experiments, packaging code into reproducible runs, and sharing and deploying models."}]},
-                { "name": "Deployment", "children": [
-                    {"name": "Local Mode", "children":[{"name":"Runs Spark on a single machine. Ideal for development and testing."}]},
-                    {"name": "Standalone Cluster", "children":[{"name":"A simple cluster manager included with Spark. Good for small, dedicated clusters."}]},
-                    {"name": "YARN / Kubernetes", "children":[{"name":"Robust, production-grade cluster managers that allow Spark to share resources with other applications in a large-scale environment."}]},
-                    {"name": "Cloud Platforms", "children":[{"name":"Managed services that simplify the process of deploying and scaling Spark clusters, such as Databricks, AWS EMR, Google Cloud Dataproc, and Azure Synapse Analytics."}]}
-                ]}
-            ]
-        }
-    ]
-};
-
+/* PySpark roadmap. Fields: name, desc, qa, code, output, children (all optional except name). */
+window.pysparkData = { "name": "The Ultimate PySpark Roadmap", "children": [
+  { "name": "Core Concepts & Architecture", "children": [
+    { "name": "What is Apache Spark?", "children": [
+      { "name": "Explanation: Apache Spark is a powerful, open-source, unified analytics engine designed for large-scale, distributed data processing. Its key feature is in-memory computation, which makes it significantly faster than older paradigms like MapReduce. It provides a comprehensive framework for various data tasks, including ETL, interactive queries (SQL), advanced analytics, machine learning, and real-time stream processing." }
+    ] },
+    { "name": "What is PySpark?", "children": [
+      { "name": "Explanation: PySpark is the official Python API for Apache Spark. It allows developers to leverage the full power of Spark's distributed computing engine using the simple and expressive syntax of the Python language. It combines Python's rich data science libraries (like Pandas and Scikit-learn) with Spark's scalability, making it a dominant tool in the big data world." }
+    ] },
+    { "name": "Spark Architecture", "children": [
+      { "name": "Driver Program", "children": [
+        { "name": "Explanation: The Driver is the heart of a Spark application. It's the process where your main() function runs. Its primary responsibilities are to create the SparkSession, connect to the Cluster Manager, request resources (CPU, memory) for executors, and translate your PySpark code into a series of transformations and actions that are then scheduled as tasks for the executors." }
+      ] },
+      { "name": "Cluster Manager", "children": [
+        { "name": "Explanation: The Cluster Manager allocates resources across the cluster. The Driver asks it for executors. Options: Standalone (bundled with Spark), YARN (Hadoop), Kubernetes (containers). Apache Mesos support was removed in Spark 4.0." }
+      ] },
+      { "name": "Executors", "children": [
+        { "name": "Explanation: Executors are the worker processes that run on the cluster nodes (Worker Nodes). They are launched by the Cluster Manager at the request of the Driver. Each executor is responsible for two main things: 1) Executing the individual tasks assigned to it by the Driver. 2) Storing data partitions in its memory (caching) or on disk for the duration of the Spark application. They report their status and results back to the Driver." }
+      ] }
+    ] },
+    { "name": "Execution Flow: Job, Stage, Task", "children": [
+      { "name": "Job", "children": [
+        { "name": "Explanation: A Job is a parallel computation triggered by a Spark 'action' (e.g., `count()`, `collect()`, `save()`). Your entire PySpark script can contain multiple jobs, one for each action." }
+      ] },
+      { "name": "Stage", "children": [
+        { "name": "Explanation: Spark's DAG Scheduler breaks down each job into smaller sets of tasks called 'stages'. Stages are separated by 'wide transformations' (shuffles), where data needs to be redistributed across the network. Tasks within a stage can be executed in parallel without shuffling data." }
+      ] },
+      { "name": "Task", "children": [
+        { "name": "Explanation: A Task is the smallest unit of work in Spark. It's a single operation that runs on an executor, processing a single partition of data. For example, if you have a DataFrame with 100 partitions and apply a filter operation, Spark will launch 100 tasks (one for each partition) to execute that filter." }
+      ] },
+      { "name": "DAG (Directed Acyclic Graph)", "children": [
+        { "name": "Explanation: When you write PySpark code, you are building a logical plan of transformations. Spark's Catalyst Optimizer takes this plan, optimizes it, and converts it into a physical Directed Acyclic Graph (DAG). The 'DAG' represents the sequence of computations to be performed. It's 'directed' because it flows from input to output, and 'acyclic' because it cannot have circular dependencies. The DAG Scheduler uses this graph to create the physical plan of stages and tasks." }
+      ] }
+    ] },
+    { "name": "Types of Transformations", "children": [
+      { "name": "Narrow Transformations", "code": "df.select(\"name\", \"salary\").filter(F.col(\"salary\") > 60000).withColumn(\"x2\", F.col(\"salary\") * 2).explain()   # no Exchange", "output": "== Physical Plan ==\n*(1) Project [name#16, salary#18, (salary#18 * 2) AS x2#28]\n+- *(1) Filter (isnotnull(salary#18) AND (salary#18 > 60000))\n   +- *(1) Scan ExistingRDD[id#15,name#16,dept#17,salary#18,bonus#19,hired#20]", "children": [
+        { "name": "Explanation: In a narrow transformation, each input partition contributes to only one output partition. This is highly efficient because it can be computed on a single node without any data movement or 'shuffle' across the network. \nExamples: `map`, `filter`, `withColumn`" }
+      ] },
+      { "name": "Wide Transformations (Shuffles)", "code": "df.groupBy(\"dept\").count().explain()   # Exchange = shuffle", "output": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[dept#31], functions=[count(1)])\n   +- Exchange hashpartitioning(dept#31, 2), ENSURE_REQUIREMENTS, [plan_id=27]\n      +- HashAggregate(keys=[dept#31], functions=[partial_count(1)])\n         +- Project [dept#31]\n            +- Scan ExistingRDD[id#29,name#30,dept#31,salary#32,bonus#33,hired#34]", "children": [
+        { "name": "Explanation: In a wide transformation, input partitions can contribute to many different output partitions. This requires Spark to perform a 'shuffle', which involves exchanging and re-distributing data across all executors on the network. Shuffles are computationally expensive and are a common performance bottleneck. \nExamples: `groupBy`, `reduceByKey`, `join`, `distinct`, `orderBy`" }
+      ] }
+    ] },
+    { "name": "Key Principles", "children": [
+      { "name": "Lazy Evaluation", "children": [
+        { "name": "Explanation: Transformations in Spark are 'lazy'. This means that when you call a transformation (like `filter()` or `withColumn()`), Spark doesn't execute it immediately. Instead, it adds it to the DAG. The actual computation is only triggered when you call an 'action' (like `show()` or `count()`). This allows Spark to see the entire workflow and optimize it before execution." }
+      ] },
+      { "name": "Immutability", "children": [
+        { "name": "Explanation: Spark's data structures (RDDs, DataFrames, Datasets) are immutable, meaning they cannot be changed after they are created. When you apply a transformation, you are not modifying the original DataFrame; you are creating a new one. This simplifies data consistency and makes fault tolerance easier to implement." }
+      ] },
+      { "name": "Fault Tolerance", "children": [
+        { "name": "Explanation: Spark achieves fault tolerance through its DAG. Since Spark knows the exact 'lineage' (the series of transformations) used to create any data partition, it can automatically recompute a lost partition on a different node if an executor fails. This provides resilience without requiring data replication." }
+      ] }
+    ] },
+    { "name": "Spark release line", "children": [
+      { "name": "Spark 4.0", "desc": "ANSI mode on by default, VARIANT, Python Data Source API, Python UDTFs, lightweight pyspark-client. Java 17 or 21, Scala 2.13." },
+      { "name": "Spark 4.1", "desc": "Declarative Pipelines, Real-Time Mode (Scala stateless), SQL scripting and VARIANT generally available." },
+      { "name": "Spark 4.2", "desc": "Geometry and geography types, CDC CHANGES clause, metric views, QUALIFY, Arrow Python UDFs on by default, PySpark real-time trigger." },
+      { "name": "Spark 4.3", "desc": "Released October 2026. Stateful Real-Time Mode, SCD Type 2 Auto CDC, JSON_TABLE, ASOF JOIN. Requires Python 3.11+." },
+      { "name": "Check your version", "code": "print(spark.version)" }
+    ] },
+    { "name": "Spark ecosystem modules", "desc": "Core, SQL and DataFrames, Structured Streaming, MLlib, GraphX (deprecated), pandas API on Spark.", "code": "from pyspark.sql import SparkSession          # SQL and DataFrames\nfrom pyspark.ml import Pipeline               # MLlib\nimport pyspark.pandas as ps                   # pandas API on Spark" },
+    { "name": "Spark Connect", "desc": "Thin client talks to a remote Spark server over gRPC. RDD and SparkContext APIs are not available through it.", "code": "spark = SparkSession.builder.remote(\"sc://localhost:15002\").getOrCreate()" },
+    { "name": "Catalyst optimizer", "desc": "Analysis, logical optimization, physical planning, code generation.", "code": "df.filter(\"salary > 60000\").select(\"name\").explain(True)   # parsed, analyzed, optimized, physical", "output": "== Parsed Logical Plan ==\n'Project ['name]\n+- Filter (salary#68 > 60000)\n   +- Project [id#65, name#66, dept#67, salary#68, bonus#69, to_date(hired#70, None, Some(UTC), true) AS hired#71]\n      +- LogicalRDD [id#65, name#66, dept#67, salary#68, bonus#69, hired#70], false\n\n== Analyzed Logical Plan ==\nname: string\nProject [name#66]\n+- Filter (salary#68 > 60000)\n   +- Project [id#65, name#66, dept#67, salary#68, bonus#69, to_date(hired#70, None, Some(UTC), true) AS hired#71]\n      +- LogicalRDD [id#65, name#66, dept#67, salary#68, bonus#69, hired#70], false\n\n== Optimized Logical Plan ==\nProject [name#66]\n+- Filter (isnotnull(salary#68) AND (salary#68 > 60000))\n   +- LogicalRDD [id#65, name#66, dept#67, salary#68, bonus#69, hired#70], false\n\n== Physical Plan ==\n*(1) Project [name#66]\n+- *(1) Filter (isnotnull(salary#68) AND (salary#68 > 60000))\n   +- *(1) Scan ExistingRDD[id#65,name#66,dept#67,salary#68,bonus#69,hired#70]" },
+    { "name": "Tungsten", "desc": "Compact binary memory format and whole-stage code generation.", "code": "df.groupBy(\"dept\").sum(\"salary\").explain(\"codegen\")", "output": "Found 0 WholeStageCodegen subtrees." },
+    { "name": "Unified memory model", "desc": "Execution and storage share one region and borrow from each other.", "code": "spark.conf.get(\"spark.sql.shuffle.partitions\")\n# spark-submit --executor-memory 8g --conf spark.memory.fraction=0.6 --conf spark.memory.storageFraction=0.5 job.py" },
+    { "name": "Deploy modes", "desc": "client runs the driver where you submit; cluster runs it inside the cluster.", "code": "# spark-submit --master yarn --deploy-mode cluster app.py\n# spark-submit --master k8s://https://host:6443 --deploy-mode cluster local:///opt/app.py" }
+  ] },
+  { "name": "Setup & SparkSession", "children": [
+    { "name": "Installation", "children": [
+      { "name": "pip install pyspark", "code": "# pip install \"pyspark==4.3.0\"\n# pip install \"pyspark[sql,connect]\"\nprint(spark.version)", "output": "4.3.0", "children": [
+        { "name": "Explanation: This is the most straightforward method for setting up PySpark for local development or on a single machine. It bundles a local Spark instance, so you don't need a separate Spark download. For more advanced use cases connecting to a cluster, you might install just the client library." }
+      ] },
+      { "name": "Java Requirement", "children": [
+        { "name": "Explanation: PySpark talks to the JVM through Py4J. Spark 4.x requires Java 17 or later (Java 8 and 11 were dropped in 4.0). Set JAVA_HOME to the JDK location." }
+      ] },
+      { "name": "pip extras", "code": "pip install \"pyspark[sql]\"\npip install \"pyspark[connect]\"\npip install \"pyspark[pandas_on_spark]\"" },
+      { "name": "pyspark-client", "desc": "Small pure-Python Spark Connect client.", "code": "pip install pyspark-client" },
+      { "name": "Java & Python requirements", "desc": "Spark 4.x needs Java 17 or later; Spark 4.3 needs Python 3.11 or later.", "code": "# Spark 4.x needs Java 17 or 21; Spark 4.3 needs Python 3.11+\nimport sys\nprint(sys.version_info[:2])", "output": "(3, 13)" }
+    ] },
+    { "name": "The SparkSession", "children": [
+      { "name": "from pyspark.sql import SparkSession", "code": "from pyspark.sql import SparkSession\ns = (SparkSession.builder.appName(\"app\").master(\"local[*]\")\n     .config(\"spark.sql.shuffle.partitions\", \"8\").getOrCreate())", "children": [
+        { "name": "Explanation: This line imports the necessary class to create a SparkSession." }
+      ] },
+      { "name": "spark = SparkSession.builder.appName(\"MyApp\").getOrCreate()", "children": [
+        { "name": "Explanation: This is the standard way to initialize the SparkSession, which is the unified entry point for all Spark functionality since Spark 2.0. \n- `.builder`: Accesses the builder pattern for constructing the session.\n- `.appName(\"MyApp\")`: Sets a custom name for your application, which is useful for identifying it in the Spark UI.\n- `.getOrCreate()`: Gets an existing SparkSession or creates a new one if none exists." }
+      ] },
+      { "name": "sc = spark.sparkContext", "code": "sc = spark.sparkContext\nprint(sc.master, sc.defaultParallelism)", "output": "local[2] 2", "children": [
+        { "name": "Explanation: The SparkContext is the original, lower-level entry point to Spark functionality that deals with RDDs. While most modern code uses the DataFrame API via the SparkSession, the SparkContext is still accessible and necessary for creating RDDs, using accumulators, or broadcasting variables." }
+      ] }
+    ] },
+    { "name": "Configuration", "children": [
+      { "name": ".config('spark.executor.memory', '4g')", "children": [
+        { "name": "Explanation: This method is used within the `SparkSession.builder` chain to set specific Spark configuration properties *before* the session is created. This is the preferred way to set foundational properties like memory allocation, number of cores, etc." },
+        { "name": "Example 1: Setting executor and driver memory", "code": "spark = SparkSession.builder \\\n    .appName(\"ConfigExample1\") \\\n    .config(\"spark.executor.memory\", \"4g\") \\\n    .config(\"spark.driver.memory\", \"2g\") \\\n    .getOrCreate()" },
+        { "name": "Example 2: Enabling Arrow for faster Python/JVM data transfer", "code": "spark = SparkSession.builder \\\n    .appName(\"ConfigExample2\") \\\n    .config(\"spark.sql.execution.arrow.pyspark.enabled\", \"true\") \\\n    .getOrCreate()" }
+      ] },
+      { "name": "spark.conf.set('spark.sql.shuffle.partitions', '200')", "children": [
+        { "name": "Explanation: This method is used to set a Spark configuration property *after* the SparkSession has already been created. This is useful for dynamically tuning properties during an interactive session or changing settings that don't require a context restart." },
+        { "name": "Example 1: Adjusting shuffle partitions dynamically", "code": "# Initial session\nspark = SparkSession.builder.appName(\"RuntimeConfig\").getOrCreate()\n\n# Dynamically set a crucial performance tuning parameter\nspark.conf.set(\"spark.sql.shuffle.partitions\", 50)\n# ... run some queries ...\n\n# Adjust for a larger query\nspark.conf.set(\"spark.sql.shuffle.partitions\", 200)" },
+        { "name": "Example 2: Turning off adaptive query execution for debugging", "code": "# Session is already running\n\n# Check the current value\ncurrent_value = spark.conf.get(\"spark.sql.adaptive.enabled\")\nprint(f\"AQE is currently: {current_value}\")\n\n# Disable it\nspark.conf.set(\"spark.sql.adaptive.enabled\", \"false\")\nprint(f\"AQE is now: {spark.conf.get('spark.sql.adaptive.enabled')}\")" }
+      ] }
+    ] },
+    { "name": "spark-submit", "desc": "Run an application on a cluster.", "code": "spark-submit --master yarn --deploy-mode cluster \\\n  --num-executors 10 --executor-cores 4 --executor-memory 8g \\\n  --py-files deps.zip job.py" },
+    { "name": "Production job template", "desc": "Arguments, one session, explicit schema, idempotent write.", "code": "import argparse\nfrom pyspark.sql import SparkSession, functions as F\n\ndef main(src: str, dst: str):\n    spark = SparkSession.builder.appName(\"daily_sales\").getOrCreate()\n    df = spark.read.schema(\"id BIGINT, ts TIMESTAMP, amount DECIMAL(18,2)\").parquet(src)\n    out = df.groupBy(F.to_date(\"ts\").alias(\"day\")).agg(F.sum(\"amount\").alias(\"total\"))\n    spark.conf.set(\"spark.sql.sources.partitionOverwriteMode\", \"dynamic\")\n    out.write.mode(\"overwrite\").partitionBy(\"day\").parquet(dst)\n\nif __name__ == \"__main__\":\n    p = argparse.ArgumentParser(); p.add_argument(\"src\"); p.add_argument(\"dst\")\n    a = p.parse_args(); main(a.src, a.dst)" },
+    { "name": "Runtime catalog", "code": "spark.catalog.listDatabases()\nspark.catalog.listTables(\"default\")\nspark.catalog.tableExists(\"default.sales\")" }
+  ] },
+  { "name": "RDDs In-Depth (Legacy API)", "children": [
+    { "name": "Creating RDDs", "children": [
+      { "name": "sc.parallelize([1, 2, 3])", "children": [
+        { "name": "Explanation: Creates a Resilient Distributed Dataset (RDD) from an existing Python collection (like a list or tuple) in the driver program. This is useful for prototyping and testing with small datasets." },
+        { "name": "Example 1: Creating an RDD of numbers", "code": "numbers_list = [1, 2, 3, 4, 5]\nnumbers_rdd = sc.parallelize(numbers_list)" },
+        { "name": "Example 2: Creating an RDD of key-value pairs", "code": "kv_list = [('a', 1), ('b', 2), ('c', 3)]\nkv_rdd = sc.parallelize(kv_list)" }
+      ] },
+      { "name": "sc.textFile('file.txt')", "children": [
+        { "name": "Explanation: Reads a text file from a local path, HDFS, or any other Hadoop-supported file system, and creates an RDD where each element is a single line of text from the file." },
+        { "name": "Example 1: Reading a local text file", "code": "# Assumes 'my_log.txt' is in the current directory\nlog_lines_rdd = sc.textFile('my_log.txt')" },
+        { "name": "Example 2: Reading from HDFS", "code": "hdfs_path = 'hdfs:///user/data/shakespeare.txt'\nplay_rdd = sc.textFile(hdfs_path)" }
+      ] }
+    ] },
+    { "name": "RDD Transformations", "children": [
+      { "name": "map(lambda x: x * 2)", "code": "print(sc.parallelize([1, 2, 3]).map(lambda x: x * 2).collect())", "output": "[2, 4, 6]", "children": [
+        { "name": "Applies a function to each element in the RDD and returns a new RDD with the results." }
+      ] },
+      { "name": "flatMap(lambda x: x.split(' '))", "code": "print(sc.parallelize([\"a b\", \"c\"]).flatMap(lambda x: x.split(\" \")).collect())", "output": "['a', 'b', 'c']", "children": [
+        { "name": "Similar to map, but each input item can be mapped to 0 or more output items. It flattens the results." }
+      ] },
+      { "name": "filter(lambda x: x > 10)", "code": "print(sc.parallelize([5, 15, 25]).filter(lambda x: x > 10).collect())", "output": "[15, 25]", "children": [
+        { "name": "Returns a new RDD containing only the elements that satisfy a given condition." }
+      ] },
+      { "name": "distinct()", "code": "print(sorted(sc.parallelize([1, 1, 2]).distinct().collect()))", "output": "[1, 2]", "children": [
+        { "name": "Returns a new RDD containing the unique elements from the source RDD." }
+      ] },
+      { "name": "union(otherRDD)", "code": "print(sc.parallelize([1]).union(sc.parallelize([1, 2])).collect())", "output": "[1, 1, 2]", "children": [
+        { "name": "Returns a new RDD that contains all elements from both the source RDD and the argument RDD." }
+      ] }
+    ] },
+    { "name": "Pair RDD Transformations", "children": [
+      { "name": "rdd.map(lambda x: (x, 1))", "children": [
+        { "name": "A common pattern to create a Pair RDD (an RDD of key-value tuples) to prepare for aggregation." }
+      ] },
+      { "name": "reduceByKey(lambda a, b: a + b)", "code": "print(sorted(sc.parallelize([(\"a\", 1), (\"b\", 2), (\"a\", 3)]).reduceByKey(lambda a, b: a + b).collect()))   # combines before shuffle", "output": "[('a', 4), ('b', 2)]", "children": [
+        { "name": "Explanation: A highly efficient wide transformation that aggregates values for each key. It performs partial aggregation on each node before shuffling the data, minimizing network traffic." }
+      ] },
+      { "name": "groupByKey()", "code": "print(sorted((k, list(v)) for k, v in sc.parallelize([(\"a\", 1), (\"a\", 3)]).groupByKey().collect()))", "output": "[('a', [1, 3])]", "children": [
+        { "name": "Explanation: Groups all values for a given key into an iterable. It shuffles all key-value pairs, which can lead to out-of-memory errors if a key has a large number of values. `reduceByKey` or `aggregateByKey` are usually preferred." }
+      ] },
+      { "name": "sortByKey()", "code": "print(sc.parallelize([(\"b\", 2), (\"a\", 1)]).sortByKey().collect())", "output": "[('a', 1), ('b', 2)]", "children": [
+        { "name": "Explanation: Sorts the RDD by its key. The `ascending` argument can be set to `True` or `False`." }
+      ] },
+      { "name": "join(otherPairRDD)", "children": [
+        { "name": "Explanation: Performs an inner join between two Pair RDDs based on their keys. Left, right, and full outer joins are also available (`leftOuterJoin`, `rightOuterJoin`, `fullOuterJoin`)." }
+      ] }
+    ] },
+    { "name": "RDD Actions", "children": [
+      { "name": "collect()", "code": "print(sc.parallelize(range(5)).collect())", "output": "[0, 1, 2, 3, 4]", "children": [
+        { "name": "Explanation: Fetches all elements of the RDD from the executors and returns them to the driver program as a Python list. This can cause the driver to run out of memory and should only be used on very small datasets." }
+      ] },
+      { "name": "count()", "code": "print(sc.parallelize(range(5)).count())", "output": "5", "children": [
+        { "name": "Explanation: Returns the total number of elements in the RDD." }
+      ] },
+      { "name": "take(n)", "code": "print(sc.parallelize(range(100)).take(3))", "output": "[0, 1, 2]", "children": [
+        { "name": "Explanation: Returns the first `n` elements from the RDD to the driver as a list." }
+      ] },
+      { "name": "first()", "children": [
+        { "name": "Explanation: A shortcut for `take(1)[0]`, it returns the very first element of the RDD." }
+      ] },
+      { "name": "reduce(lambda a, b: a + b)", "code": "print(sc.parallelize(range(1, 5)).reduce(lambda a, b: a + b))", "output": "10", "children": [
+        { "name": "Explanation: Aggregates all elements of the RDD using a specified commutative and associative function, returning the final result to the driver." }
+      ] },
+      { "name": "saveAsTextFile('path')", "children": [
+        { "name": "Explanation: Saves the content of the RDD as a set of text files in a specified directory. Each partition of the RDD will be saved as a separate file (`part-00000`, `part-00001`, etc.)." }
+      ] }
+    ] },
+    { "name": "Persistence", "children": [
+      { "name": "rdd.cache()", "children": [
+        { "name": "Explanation: A shortcut for `rdd.persist(StorageLevel.MEMORY_ONLY)`. It stores the RDD partitions in the memory of the executors. If an RDD is used multiple times in an application, caching it can provide a significant performance boost by avoiding recomputation." },
+        { "name": "Example 1: Caching a filtered RDD", "code": "logs_rdd = sc.textFile(\"server.log\")\nerrors_rdd = logs_rdd.filter(lambda line: \"ERROR\" in line)\nerrors_rdd.cache()\n\n# First action: Triggers computation and caching\nprint(f\"Number of errors: {errors_rdd.count()}\")\n\n# Second action: Reuses the cached RDD, much faster\nfor error_line in errors_rdd.take(5):\n    print(error_line)" },
+        { "name": "Example 2: Caching after a shuffle", "code": "word_counts_rdd = sc.textFile(\"book.txt\") \\\n    .flatMap(lambda line: line.split()) \\\n    .map(lambda word: (word, 1)) \\\n    .reduceByKey(lambda a, b: a + b)\n\nword_counts_rdd.cache() # Cache after the expensive reduceByKey\n\n# Use the cached RDD multiple times\nprint(f\"Total unique words: {word_counts_rdd.count()}\")\nprint(f\"Top 10 words: {word_counts_rdd.takeOrdered(10, key=lambda x: -x[1])}\")" }
+      ] },
+      { "name": "rdd.persist(StorageLevel.MEMORY_AND_DISK)", "desc": "PySpark levels include MEMORY_ONLY, MEMORY_AND_DISK, DISK_ONLY and replicated forms such as MEMORY_ONLY_2. There is no MEMORY_ONLY_SER in PySpark: Python objects are always serialized.", "children": [
+        { "name": "Explanation: Persists the RDD with a chosen storage level, such as MEMORY_ONLY, MEMORY_AND_DISK, DISK_ONLY or MEMORY_ONLY_2 (two replicas)." },
+        { "name": "Example 1: Using MEMORY_AND_DISK for large RDDs", "code": "# RDD might be too large to fit entirely in memory\nlarge_rdd = sc.parallelize(range(10000000))\nfrom pyspark.storagelevel import StorageLevel\nlarge_rdd.persist(StorageLevel.MEMORY_AND_DISK)\n\n# Spark will store as many partitions in memory as possible,\n# and spill the rest to disk.\nprint(large_rdd.count()) # Action triggers persistence\nprint(large_rdd.sum()) # Reuses persisted data" },
+        { "name": "Example 2: DISK_ONLY for expensive lineage", "code": "from pyspark.storagelevel import StorageLevel\ncomplex_rdd.persist(StorageLevel.DISK_ONLY)\ncomplex_rdd.count()\n\n# Blocks live on executor-local disk: if that executor is lost,\n# they are recomputed from lineage. Use checkpoint() for reliable storage." }
+      ] }
+    ] },
+    { "name": "Partition-level operations", "children": [
+      { "name": "mapPartitions(f)", "desc": "Run setup once per partition instead of once per row.", "code": "rdd.mapPartitions(lambda it: [sum(it)]).collect()" },
+      { "name": "aggregateByKey", "desc": "Different in-partition and merge functions.", "code": "rdd.aggregateByKey((0, 0), lambda a, v: (a[0]+v, a[1]+1), lambda a, b: (a[0]+b[0], a[1]+b[1]))" },
+      { "name": "combineByKey", "desc": "The general form behind the key aggregations." }
+    ] },
+    { "name": "Shared variables", "children": [
+      { "name": "Broadcast variable", "desc": "Read-only value cached on every executor.", "code": "lookup = sc.broadcast({\"IN\": \"India\", \"US\": \"United States\"})\nrdd.map(lambda c: lookup.value.get(c, \"?\"))" },
+      { "name": "Accumulator", "desc": "Executors add, only the driver reads. Updates inside transformations can repeat on retries.", "code": "bad = sc.accumulator(0)\nrdd.foreach(lambda x: bad.add(1) if x is None else None)" }
+    ] },
+    { "name": "Checkpointing", "desc": "Saves data to reliable storage and cuts the lineage.", "code": "sc.setCheckpointDir(\"s3a://bucket/ckpt\")\nrdd.checkpoint()" }
+  ] },
+  { "name": "DataFrame API: Core Operations", "children": [
+    { "name": "Creating DataFrames", "children": [
+      { "name": "spark.createDataFrame(data, schema)", "children": [
+        { "name": "Explanation: Creates a DataFrame from a local Python collection, such as a list of lists, tuples, or `Row` objects. Providing a schema is recommended for performance and data type correctness." },
+        { "name": "Example 1: From a list of tuples with schema inference", "code": "data = [('Alice', 34), ('Bob', 45), ('Charlie', 29)]\ncolumns = ['name', 'age']\ndf = spark.createDataFrame(data, columns)\ndf.show()" },
+        { "name": "Example 2: From a list of rows with an explicit schema", "code": "from pyspark.sql.types import StructType, StructField, StringType, IntegerType\nfrom pyspark.sql import Row\n\nschema = StructType([\n    StructField(\"name\", StringType(), True),\n    StructField(\"age\", IntegerType(), True)\n])\ndata = [Row(name='Alice', age=34), Row(name='Bob', age=45)]\ndf = spark.createDataFrame(data, schema)\ndf.printSchema()" }
+      ] },
+      { "name": "spark.read.csv('path')", "children": [
+        { "name": "Explanation: Reads data from an external source into a DataFrame. The DataFrameReader (`spark.read`) supports many formats like csv, json, parquet, orc, jdbc, etc." },
+        { "name": "Example 1: Reading a CSV with options", "code": "df_csv = spark.read.csv('employees.csv', header=True, inferSchema=True)\ndf_csv.show()" },
+        { "name": "Example 2: Reading a Parquet file (columnar format)", "code": "# Parquet is often preferred for performance as it includes the schema\ndf_parquet = spark.read.parquet('users.parquet')\ndf_parquet.printSchema()" }
+      ] }
+    ] },
+    { "name": "Inspecting Data", "children": [
+      { "name": "df.show(5, truncate=False)", "children": [
+        { "name": "Explanation: Displays the first `n` rows of the DataFrame in a tabular format. `truncate=False` prevents long string values from being cut off. `vertical=True` is useful for tables with many columns." }
+      ] },
+      { "name": "df.printSchema()", "children": [
+        { "name": "Explanation: Prints the schema of the DataFrame, showing column names, their data types (e.g., StringType, IntegerType), and whether they can contain null values." }
+      ] },
+      { "name": "df.columns", "code": "print(df.columns)", "output": "['id', 'name', 'dept', 'salary', 'bonus', 'hired']", "children": [
+        { "name": "Explanation: Returns a Python list containing all the column names of the DataFrame." }
+      ] },
+      { "name": "df.count()", "code": "print(df.count())", "output": "3", "children": [
+        { "name": "Explanation: An action that returns the total number of rows in the DataFrame." }
+      ] },
+      { "name": "df.describe().show()", "code": "df.describe().show()", "output": "+-------+---+----+----+-------+-----------------+\n|summary| id|name|dept| salary|            bonus|\n+-------+---+----+----+-------+-----------------+\n|  count|  3|   3|   3|      3|                2|\n|   mean|2.0|NULL|NULL|75000.0|           4000.0|\n| stddev|1.0|NULL|NULL|15000.0|1414.213562373095|\n|    min|  1|Asha|  HR|  60000|             3000|\n|    max|  3|Chen|  IT|  90000|             5000|\n+-------+---+----+----+-------+-----------------+", "children": [
+        { "name": "Explanation: Computes basic statistical summaries for all numerical and string columns. For numerical columns, it includes count, mean, standard deviation, min, and max. For string columns, it shows count, min, max." }
+      ] },
+      { "name": "df.summary().show()", "children": [
+        { "name": "Explanation: An enhanced version of `describe()` that allows for custom statistics. By default, it computes count, mean, stddev, min, approximate percentiles (25%, 50%, 75%), and max for numerical columns." }
+      ] }
+    ] },
+    { "name": "Selecting, Renaming, & Dropping", "children": [
+      { "name": "df.select('col1', 'col2')", "children": [
+        { "name": "Explanation: Creates a new DataFrame containing only the specified columns." },
+        { "name": "Example 1: Basic selection", "code": "employee_df.select('FirstName', 'Salary').show()" },
+        { "name": "Example 2: Selection with expression", "code": "from pyspark.sql import functions as F\nemployee_df.select('FirstName', F.col('Salary') * 1.1).show()" }
+      ] },
+      { "name": "df.withColumnRenamed('old_name', 'new_name')", "children": [
+        { "name": "Explanation: Returns a new DataFrame with a column renamed." },
+        { "name": "Example 1: Renaming a single column", "code": "renamed_df = employee_df.withColumnRenamed('Salary', 'AnnualSalary')\nrenamed_df.columns" },
+        { "name": "Example 2: Chaining renames", "code": "chained_df = employee_df \\\n    .withColumnRenamed('FirstName', 'first_name') \\\n    .withColumnRenamed('LastName', 'last_name')\nchained_df.show()" }
+      ] },
+      { "name": "df.drop('col1')", "children": [
+        { "name": "Explanation: Returns a new DataFrame with the specified column(s) removed." },
+        { "name": "Example 1: Dropping a single column", "code": "no_dept_df = employee_df.drop('DepartmentID')\nno_dept_df.columns" },
+        { "name": "Example 2: Dropping multiple columns", "code": "minimal_df = employee_df.drop('DepartmentID', 'HireDate')\nminimal_df.show()" }
+      ] },
+      { "name": "Combined Example", "children": [
+        { "name": "Selecting, renaming, and dropping in one chain", "code": "from pyspark.sql import functions as F\n\n# Assume df has columns: 'user_id', 'product_name', 'price', 'purchase_ts'\n\nfinal_df = df.select(\n        F.col('user_id'), \n        F.col('product_name'), \n        F.col('price')\n    ) \\\n    .withColumnRenamed('user_id', 'customer_id') \\\n    .withColumnRenamed('product_name', 'item')\n\nfinal_df.show()" }
+      ] }
+    ] },
+    { "name": "Filtering & Sorting", "children": [
+      { "name": "df.filter(df['age'] > 21) or df.where(\"country = 'USA'\")", "children": [
+        { "name": "Explanation: `filter()` and `where()` are aliases for the same operation. They return a new DataFrame containing only the rows that satisfy the given condition. You can use either column-based expressions (e.g., `df['age'] > 21`) or SQL-style strings (e.g., `\"country = 'USA'\"`)." },
+        { "name": "Example 1 (Column Expression): Filtering sales data", "code": "high_value_sales = sales_df.filter((sales_df['amount'] > 1000) & (sales_df['region'] == 'West'))\nhigh_value_sales.show()" },
+        { "name": "Example 2 (SQL String): Filtering user data", "code": "active_users_df = users_df.where(\"status = 'active' AND last_login >= '2023-01-01'\")\nactive_users_df.show()" }
+      ] },
+      { "name": "df.sort('age', ascending=False) or df.orderBy(F.col('age').desc())", "children": [
+        { "name": "Explanation: `sort()` and `orderBy()` are also aliases. They return a new DataFrame with rows sorted by the specified column(s). You can specify ascending or descending order." },
+        { "name": "Example 1 (Simple Sort): Sorting employees by salary", "code": "highest_paid_df = employees_df.sort('salary', ascending=False)\nhighest_paid_df.show(5)" },
+        { "name": "Example 2 (Multi-column Sort): Sorting products by category then price", "code": "from pyspark.sql import functions as F\nproducts_sorted_df = products_df.orderBy(F.col('category').asc(), F.col('price').desc())\nproducts_sorted_df.show()" }
+      ] },
+      { "name": "Combined Example", "children": [
+        { "name": "Filtering and then sorting the results", "code": "from pyspark.sql import functions as F\n\n# Find all employees in the 'Engineering' department and sort them by hire date\nengineers_by_date = employees_df \\\n    .filter(F.col('department') == 'Engineering') \\\n    .orderBy(F.col('hire_date').asc())\n\nengineers_by_date.show()" }
+      ] }
+    ] },
+    { "name": "Adding & Modifying Columns", "children": [
+      { "name": "df.withColumn('new_col', expression)", "children": [
+        { "name": "Explanation: This is the primary method for adding a new column or replacing an existing one. It returns a new DataFrame with the added/modified column. The second argument is a Column expression that defines the new column's values." },
+        { "name": "Example 1: Adding a column with a bonus calculation", "code": "from pyspark.sql import functions as F\ndf_with_bonus = employees_df.withColumn('bonus', F.col('salary') * 0.1)\ndf_with_bonus.show()" },
+        { "name": "Example 2: Modifying an existing column (e.g., converting case)", "code": "df_upper_case = employees_df.withColumn('name', F.upper(F.col('name')))\ndf_upper_case.show()" }
+      ] },
+      { "name": "F.when(condition, val1).otherwise(val2)", "children": [
+        { "name": "Explanation: This function is Spark's equivalent of an IF/ELSE statement. It's used inside `withColumn` to create a new column based on conditional logic. You can chain multiple `.when()` calls for more complex logic (like a CASE WHEN statement in SQL)." },
+        { "name": "Example 1: Creating a seniority level column", "code": "from pyspark.sql import functions as F\ndf_seniority = employees_df.withColumn('seniority', \n    F.when(F.col('years_experience') >= 10, 'Senior')\n     .when(F.col('years_experience') >= 5, 'Mid-Level')\n     .otherwise('Junior')\n)\ndf_seniority.show()" },
+        { "name": "Example 2: Flagging high-priority orders", "code": "from pyspark.sql import functions as F\ndf_priority = orders_df.withColumn('is_priority', \n    F.when((F.col('order_total') > 500) | (F.col('customer_type') == 'Premium'), True)\n     .otherwise(False)\n)\ndf_priority.show()" }
+      ] }
+    ] },
+    { "name": "Handling Duplicates", "children": [
+      { "name": "df.distinct()", "children": [
+        { "name": "Explanation: Returns a new DataFrame containing only the unique rows from the original DataFrame. It considers all columns to determine uniqueness." },
+        { "name": "Example 1: Getting distinct rows from a simple dataset", "code": "data = [('A', 1), ('B', 2), ('A', 1), ('C', 3)]\ndf = spark.createDataFrame(data, ['letter', 'number'])\ndf.distinct().show() # Shows ('A', 1), ('B', 2), ('C', 3)" },
+        { "name": "Example 2: Counting distinct users", "code": "# event_logs_df might have multiple rows per user\ndistinct_users = event_logs_df.select('user_id').distinct()\nprint(f\"Total distinct users: {distinct_users.count()}\")" }
+      ] },
+      { "name": "df.dropDuplicates(['col1', 'col2'])", "children": [
+        { "name": "Explanation: Returns a new DataFrame where duplicate rows are dropped based on a specified subset of columns. If no columns are specified, it behaves exactly like `distinct()`." },
+        { "name": "Example 1: Dropping duplicates based on name", "code": "data = [('Alice', 'HR', 1), ('Bob', 'IT', 2), ('Alice', 'Sales', 3)]\ndf = spark.createDataFrame(data, ['name', 'dept', 'id'])\n# Keep the first occurrence of each name\ndf.dropDuplicates(['name']).show()" },
+        { "name": "Example 2: Getting the latest record for each product", "code": "from pyspark.sql import functions as F\nfrom pyspark.sql.window import Window\n\n# orderBy + dropDuplicates does not guarantee which row survives\nw = Window.partitionBy(\"product_id\").orderBy(F.col(\"timestamp\").desc())\nlatest_prices_df = (df.withColumn(\"rn\", F.row_number().over(w))\n    .filter(\"rn = 1\").drop(\"rn\"))\nlatest_prices_df.show()" }
+      ] }
+    ] },
+    { "name": "Schemas and data types", "children": [
+      { "name": "DDL schema string", "code": "df = spark.read.schema(\"id INT, name STRING, tags ARRAY<STRING>\").json(\"in/\")" },
+      { "name": "cast()", "code": "df.withColumn(\"amount\", F.col(\"amount\").cast(\"decimal(18,2)\"))" },
+      { "name": "try_cast()", "desc": "Returns NULL instead of failing under ANSI mode (4.0+).", "code": "df.select(F.col(\"s\").try_cast(\"int\"))" },
+      { "name": "ANSI mode", "desc": "On by default since 4.0: invalid casts, overflow and divide-by-zero raise errors.", "code": "df.select(F.try_divide(\"a\", \"b\"))" }
+    ] },
+    { "name": "Handling nulls", "children": [
+      { "name": "dropna / fillna / replace", "code": "df.dropna(subset=[\"id\"]).fillna({\"city\": \"unknown\", \"qty\": 0})\ndf.replace(\"N/A\", None, subset=[\"city\"])" },
+      { "name": "Null-safe equality", "code": "a.join(b, a.k.eqNullSafe(b.k))" }
+    ] },
+    { "name": "Reading data sources", "children": [
+      { "name": "JSON", "code": "spark.read.option(\"multiLine\", True).json(\"data.json\")" },
+      { "name": "Parquet and ORC", "desc": "Columnar, with column pruning and filter pushdown." },
+      { "name": "JDBC (e.g. MySQL)", "desc": "Partition the read so one task does not load the whole table.", "code": "df = (spark.read.format(\"jdbc\")\n  .option(\"url\", \"jdbc:mysql://host:3306/shop\")\n  .option(\"dbtable\", \"orders\").option(\"user\", user).option(\"password\", pwd)\n  .option(\"partitionColumn\", \"id\").option(\"lowerBound\", 1)\n  .option(\"upperBound\", 1000000).option(\"numPartitions\", 8).load())" },
+      { "name": "XML (4.0+)", "code": "spark.read.option(\"rowTag\", \"book\").xml(\"books.xml\")" },
+      { "name": "Bad records", "code": "spark.read.option(\"mode\", \"PERMISSIVE\").option(\"columnNameOfCorruptRecord\", \"_bad\")" }
+    ] },
+    { "name": "Writing data", "children": [
+      { "name": "Save modes", "desc": "errorifexists (default), append, overwrite, ignore.", "code": "df.write.mode(\"overwrite\").partitionBy(\"dt\").parquet(\"out/\")" },
+      { "name": "Managed tables and bucketing", "code": "df.write.bucketBy(16, \"user_id\").sortBy(\"user_id\").saveAsTable(\"events_b\")" },
+      { "name": "DataFrameWriterV2", "code": "df.writeTo(\"cat.db.events\").append()\ndf.writeTo(\"cat.db.events\").overwritePartitions()" },
+      { "name": "MERGE INTO from DataFrames (4.0+)", "desc": "Needs a table format that supports row-level operations.", "code": "(source.mergeInto(\"cat.db.target\", F.expr(\"source.id = cat.db.target.id\"))\n  .whenMatched().updateAll()\n  .whenNotMatched().insertAll()\n  .merge())" }
+    ] },
+    { "name": "Set operations", "children": [
+      { "name": "union / unionByName", "code": "a.unionByName(b, allowMissingColumns=True)" },
+      { "name": "intersect, exceptAll, subtract" }
+    ] },
+    { "name": "Useful DataFrame methods", "children": [
+      { "name": "selectExpr", "code": "df.selectExpr(\"price * qty AS total\", \"upper(sku) AS sku\")" },
+      { "name": "withColumns / withColumnsRenamed", "desc": "Add or rename many columns at once; avoids long withColumn chains.", "code": "df.withColumns({\"a2\": F.col(\"a\") * 2, \"b2\": F.col(\"b\") + 1})" },
+      { "name": "transform()", "desc": "Compose reusable pipeline steps.", "code": "df.transform(clean).transform(enrich)" },
+      { "name": "unpivot / melt", "code": "df.unpivot(\"id\", [\"q1\", \"q2\"], \"quarter\", \"sales\")" },
+      { "name": "sample / randomSplit", "code": "train, test = df.randomSplit([0.8, 0.2], seed=42)" },
+      { "name": "toPandas()", "desc": "Collects everything to the driver; limit first." }
+    ] }
+  ] },
+  { "name": "pyspark.sql.functions In-Depth", "children": [
+    { "name": "Column & Expression Functions", "children": [
+      { "name": "col(), column()", "code": "df.select(F.col(\"name\"), F.column(\"salary\")).show()", "output": "+-----+------+\n| name|salary|\n+-----+------+\n| Asha| 90000|\n|Bilal| 60000|\n| Chen| 75000|\n+-----+------+", "children": [
+        { "name": "Explanation: Selects a column from a DataFrame by name." }
+      ] },
+      { "name": "lit()", "code": "df.select(\"name\", F.lit(\"INR\").alias(\"currency\")).show()", "output": "+-----+--------+\n| name|currency|\n+-----+--------+\n| Asha|     INR|\n|Bilal|     INR|\n| Chen|     INR|\n+-----+--------+", "children": [
+        { "name": "Explanation: Creates a Column of literal value." }
+      ] },
+      { "name": "expr()", "code": "df.select(\"name\", F.expr(\"salary * 1.1 AS raised\")).show()", "output": "+-----+-------+\n| name| raised|\n+-----+-------+\n| Asha|99000.0|\n|Bilal|66000.0|\n| Chen|82500.0|\n+-----+-------+", "children": [
+        { "name": "Explanation: Parses a SQL expression string into a Column." }
+      ] },
+      { "name": "broadcast()", "code": "df.join(F.broadcast(depts), \"dept\").show()", "output": "+----+---+-----+------+-----+----------+-----+\n|dept| id| name|salary|bonus|     hired| city|\n+----+---+-----+------+-----+----------+-----+\n|  IT|  1| Asha| 90000| 5000|2024-03-15| Pune|\n|  HR|  2|Bilal| 60000| NULL|2023-11-02|Delhi|\n|  IT|  3| Chen| 75000| 3000|2022-06-30| Pune|\n+----+---+-----+------+-----+----------+-----+", "children": [
+        { "name": "Explanation: Hints to Spark that a DataFrame should be broadcasted when used in a join." }
+      ] }
+    ] },
+    { "name": "Null & Conditional Functions", "children": [
+      { "name": "coalesce()", "code": "df.select(\"name\", F.coalesce(\"bonus\", F.lit(0)).alias(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n|Bilal|    0|\n| Chen| 3000|\n+-----+-----+", "children": [
+        { "name": "Explanation: Returns the first non-null value from a set of columns." }
+      ] },
+      { "name": "when() / otherwise()", "code": "df.select(\"name\", F.when(F.col(\"salary\") > 80000, \"high\").otherwise(\"normal\").alias(\"band\")).show()", "output": "+-----+------+\n| name|  band|\n+-----+------+\n| Asha|  high|\n|Bilal|normal|\n| Chen|normal|\n+-----+------+", "children": [
+        { "name": "Explanation: Provides if-then-else conditional logic." }
+      ] },
+      { "name": "isnull(), isnotnull()", "code": "df.select(\"name\", F.isnull(\"bonus\"), F.isnotnull(\"bonus\")).show()", "output": "+-----+---------------+-------------------+\n| name|(bonus IS NULL)|(bonus IS NOT NULL)|\n+-----+---------------+-------------------+\n| Asha|          false|               true|\n|Bilal|           true|              false|\n| Chen|          false|               true|\n+-----+---------------+-------------------+", "children": [
+        { "name": "Explanation: Returns true if the column is null or not null, respectively." }
+      ] },
+      { "name": "nvl()", "code": "df.select(\"name\", F.nvl(\"bonus\", F.lit(0)).alias(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n|Bilal|    0|\n| Chen| 3000|\n+-----+-----+", "children": [
+        { "name": "Explanation: A two-argument version of coalesce, returns the second value if the first is null." }
+      ] }
+    ] },
+    { "name": "Aggregate Functions", "children": [
+      { "name": "df.groupBy('dept').agg(F.sum('salary').alias('total_salary'))", "code": "df.groupBy(\"dept\").agg(F.sum(\"salary\").alias(\"total_salary\")).show()", "output": "+----+------------+\n|dept|total_salary|\n+----+------------+\n|  IT|      165000|\n|  HR|       60000|\n+----+------------+", "children": [
+        { "name": "Explanation: Used with `groupBy` or `agg` to perform calculations on a group of rows and return a single value." }
+      ] },
+      { "name": "count(), countDistinct()", "code": "df.agg(F.count(\"*\"), F.count(\"bonus\"), F.countDistinct(\"dept\")).show()", "output": "+--------+------------+--------------------+\n|count(1)|count(bonus)|count(DISTINCT dept)|\n+--------+------------+--------------------+\n|       3|           2|                   2|\n+--------+------------+--------------------+", "children": [
+        { "name": "Explanation: `count` returns the number of items in a group. `countDistinct` returns the number of unique items." }
+      ] },
+      { "name": "avg(), mean()", "code": "df.agg(F.avg(\"salary\"), F.mean(\"bonus\")).show()", "output": "+-----------+----------+\n|avg(salary)|avg(bonus)|\n+-----------+----------+\n|    75000.0|    4000.0|\n+-----------+----------+", "children": [
+        { "name": "Explanation: Both calculate the average value of a column within a group." }
+      ] },
+      { "name": "sum(), sum_distinct()", "children": [
+        { "name": "Explanation: sum totals a column; sum_distinct totals only unique values (sumDistinct is deprecated)." }
+      ] },
+      { "name": "min(), max()", "code": "df.agg(F.min(\"salary\"), F.max(\"salary\")).show()", "output": "+-----------+-----------+\n|min(salary)|max(salary)|\n+-----------+-----------+\n|      60000|      90000|\n+-----------+-----------+", "children": [
+        { "name": "Explanation: Find the minimum and maximum values in a column within a group." }
+      ] },
+      { "name": "collect_list(), collect_set()", "code": "df.groupBy(\"dept\").agg(F.collect_list(\"salary\"), F.collect_set(\"salary\")).show()", "output": "+----+--------------------+-------------------+\n|dept|collect_list(salary)|collect_set(salary)|\n+----+--------------------+-------------------+\n|  IT|      [90000, 75000]|     [90000, 75000]|\n|  HR|             [60000]|            [60000]|\n+----+--------------------+-------------------+", "children": [
+        { "name": "Explanation: Collects all values from a group into an array. `collect_list` keeps all values, `collect_set` keeps unique values." }
+      ] },
+      { "name": "variance(), stddev()", "code": "df.agg(F.variance(\"salary\"), F.stddev(\"salary\")).show()", "output": "+----------------+--------------+\n|variance(salary)|stddev(salary)|\n+----------------+--------------+\n|          2.25E8|       15000.0|\n+----------------+--------------+", "children": [
+        { "name": "Explanation: Calculate the variance and standard deviation of a group." }
+      ] },
+      { "name": "kurtosis(), skewness()", "code": "df.agg(F.kurtosis(\"salary\"), F.skewness(\"salary\")).show()", "output": "+----------------+----------------+\n|kurtosis(salary)|skewness(salary)|\n+----------------+----------------+\n|            -1.5|             0.0|\n+----------------+----------------+", "children": [
+        { "name": "Explanation: Compute the kurtosis and skewness of a group, measuring tail extremity and symmetry of the distribution." }
+      ] },
+      { "name": "corr(), covar_pop(), covar_samp()", "code": "df.agg(F.corr(\"salary\", \"id\"), F.covar_pop(\"salary\", \"id\"), F.covar_samp(\"salary\", \"id\")).show()", "output": "+----------------+---------------------+----------------------+\n|corr(salary, id)|covar_pop(salary, id)|covar_samp(salary, id)|\n+----------------+---------------------+----------------------+\n|            -0.5|              -5000.0|               -7500.0|\n+----------------+---------------------+----------------------+", "children": [
+        { "name": "Explanation: Compute the correlation, population covariance, and sample covariance between two columns." }
+      ] }
+    ] },
+    { "name": "Window Functions", "children": [
+      { "name": "from pyspark.sql.window import Window", "code": "from pyspark.sql.window import Window\nw = Window.partitionBy(\"dept\").orderBy(F.desc(\"salary\"))\ndf.withColumn(\"r\", F.rank().over(w)).show()", "output": "+---+-----+----+------+-----+----------+---+\n| id| name|dept|salary|bonus|     hired|  r|\n+---+-----+----+------+-----+----------+---+\n|  2|Bilal|  HR| 60000| NULL|2023-11-02|  1|\n|  1| Asha|  IT| 90000| 5000|2024-03-15|  1|\n|  3| Chen|  IT| 75000| 3000|2022-06-30|  2|\n+---+-----+----+------+-----+----------+---+", "children": [
+        { "name": "Explanation: Window functions perform a calculation across a set of table rows that are somehow related to the current row." }
+      ] },
+      { "name": "windowSpec = Window.partitionBy('dept').orderBy('salary')", "code": "windowSpec = Window.partitionBy(\"dept\").orderBy(\"salary\")\ndf.withColumn(\"running\", F.sum(\"salary\").over(windowSpec)).show()", "output": "+---+-----+----+------+-----+----------+-------+\n| id| name|dept|salary|bonus|     hired|running|\n+---+-----+----+------+-----+----------+-------+\n|  2|Bilal|  HR| 60000| NULL|2023-11-02|  60000|\n|  3| Chen|  IT| 75000| 3000|2022-06-30|  75000|\n|  1| Asha|  IT| 90000| 5000|2024-03-15| 165000|\n+---+-----+----+------+-----+----------+-------+", "children": [
+        { "name": "Explanation: Defines the 'window' or group of rows. `partitionBy` creates groups, and `orderBy` sorts rows within them." }
+      ] },
+      { "name": "row_number(), rank(), dense_rank()", "children": [
+        { "name": "Explanation: `row_number()` gives a unique number. `rank()` gives same rank for ties with a gap. `dense_rank()` gives same rank for ties with no gap." }
+      ] },
+      { "name": "percent_rank(), ntile(n)", "children": [
+        { "name": "Explanation: `percent_rank` calculates the relative rank. `ntile(n)` splits rows into `n` ranked groups." }
+      ] },
+      { "name": "lag(col, offset), lead(col, offset)", "code": "w = Window.partitionBy(\"dept\").orderBy(\"salary\")\ndf.select(\"name\", \"salary\", F.lag(\"salary\", 1).over(w).alias(\"prev\"), F.lead(\"salary\", 1).over(w).alias(\"next\")).show()", "output": "+-----+------+-----+-----+\n| name|salary| prev| next|\n+-----+------+-----+-----+\n|Bilal| 60000| NULL| NULL|\n| Chen| 75000| NULL|90000|\n| Asha| 90000|75000| NULL|\n+-----+------+-----+-----+", "children": [
+        { "name": "Explanation: `lag` accesses a previous row's value. `lead` accesses a subsequent row's value." }
+      ] }
+    ] },
+    { "name": "String Functions", "children": [
+      { "name": "concat_ws('-', F.col('first'), F.col('last'))", "code": "df.select(F.concat_ws(\"-\", \"dept\", \"name\").alias(\"key\")).show()", "output": "+--------+\n|     key|\n+--------+\n| IT-Asha|\n|HR-Bilal|\n| IT-Chen|\n+--------+", "children": [
+        { "name": "Explanation: Concatenates multiple string columns with a specified delimiter." }
+      ] },
+      { "name": "split(col, pattern), array_join(array, delimiter)", "code": "df.select(F.array_join(F.split(F.lit(\"a,b,c\"), \",\"), \"|\").alias(\"j\")).show(1)", "output": "+-----+\n|    j|\n+-----+\n|a|b|c|\n+-----+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: `split` divides a string into an array. `array_join` does the opposite." }
+      ] },
+      { "name": "upper(col), lower(col), initcap(col)", "code": "df.select(F.upper(\"name\"), F.lower(\"name\"), F.initcap(F.lit(\"hello world\"))).show(2)", "output": "+-----------+-----------+--------------------+\n|upper(name)|lower(name)|initcap(hello world)|\n+-----------+-----------+--------------------+\n|       ASHA|       asha|         Hello World|\n|      BILAL|      bilal|         Hello World|\n+-----------+-----------+--------------------+\nonly showing top 2 rows", "children": [
+        { "name": "Explanation: Convert a string column to upper case, lower case, or title case." }
+      ] },
+      { "name": "trim(col), ltrim(col), rtrim(col)", "code": "df.select(F.trim(F.lit(\"  a  \")), F.ltrim(F.lit(\"  a\")), F.rtrim(F.lit(\"a  \"))).show(1)", "output": "+-----------+----------+----------+\n|trim(  a  )|ltrim(  a)|rtrim(a  )|\n+-----------+----------+----------+\n|          a|         a|         a|\n+-----------+----------+----------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Remove whitespace from both, left, or right sides of a string." }
+      ] },
+      { "name": "substring(col, pos, len)", "code": "df.select(\"name\", F.substring(\"name\", 1, 3)).show()", "output": "+-----+---------------------+\n| name|substring(name, 1, 3)|\n+-----+---------------------+\n| Asha|                  Ash|\n|Bilal|                  Bil|\n| Chen|                  Che|\n+-----+---------------------+", "children": [
+        { "name": "Explanation: Extracts a substring of a specified length starting at a given position." }
+      ] },
+      { "name": "regexp_replace(col, pattern, replacement)", "code": "df.select(F.regexp_replace(F.lit(\"+91-98765\"), r\"[^0-9]\", \"\").alias(\"digits\")).show(1)", "output": "+-------+\n| digits|\n+-------+\n|9198765|\n+-------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Replaces substrings that match a regular expression." }
+      ] },
+      { "name": "rlike(str, regexp)", "code": "df.filter(F.col(\"name\").rlike(\"^[AB]\")).show()", "output": "+---+-----+----+------+-----+----------+\n| id| name|dept|salary|bonus|     hired|\n+---+-----+----+------+-----+----------+\n|  1| Asha|  IT| 90000| 5000|2024-03-15|\n|  2|Bilal|  HR| 60000| NULL|2023-11-02|\n+---+-----+----+------+-----+----------+", "children": [
+        { "name": "Explanation: A boolean function that returns true if the string matches the regular expression." }
+      ] }
+    ] },
+    { "name": "Date & Timestamp Functions", "children": [
+      { "name": "current_date(), current_timestamp()", "code": "df.select(F.current_date(), F.current_timestamp()).show(1, False)", "children": [
+        { "name": "Explanation: Returns the current date or timestamp at the start of the query." }
+      ] },
+      { "name": "to_date(col, format), to_timestamp(col, format)", "code": "df.select(F.to_date(F.lit(\"15-03-2026\"), \"dd-MM-yyyy\"), F.to_timestamp(F.lit(\"2026-03-15 10:00\"), \"yyyy-MM-dd HH:mm\")).show(1)", "output": "+-------------------------------+------------------------------------------------+\n|to_date(15-03-2026, dd-MM-yyyy)|to_timestamp(2026-03-15 10:00, yyyy-MM-dd HH:mm)|\n+-------------------------------+------------------------------------------------+\n|                     2026-03-15|                             2026-03-15 10:00:00|\n+-------------------------------+------------------------------------------------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Parses a string column into a Date or Timestamp Type." }
+      ] },
+      { "name": "date_format(col, format)", "code": "df.select(\"hired\", F.date_format(\"hired\", \"dd MMM yyyy\")).show()", "output": "+----------+-------------------------------+\n|     hired|date_format(hired, dd MMM yyyy)|\n+----------+-------------------------------+\n|2024-03-15|                    15 Mar 2024|\n|2023-11-02|                    02 Nov 2023|\n|2022-06-30|                    30 Jun 2022|\n+----------+-------------------------------+", "children": [
+        { "name": "Explanation: Converts a date/timestamp into a string with a specified format." }
+      ] },
+      { "name": "datediff(end, start), months_between(end, start)", "code": "df.select(\"name\", F.datediff(F.current_date(), \"hired\"), F.months_between(F.current_date(), \"hired\")).show()", "output": "+-----+-------------------------------+-------------------------------------------+\n| name|datediff(current_date(), hired)|months_between(current_date(), hired, true)|\n+-----+-------------------------------+-------------------------------------------+\n| Asha|                           1018|                                33.41935484|\n|Bilal|                           1152|                                37.83870968|\n| Chen|                           1642|                                53.93548387|\n+-----+-------------------------------+-------------------------------------------+", "children": [
+        { "name": "Explanation: Returns the difference in days or months between two dates." }
+      ] },
+      { "name": "date_add(col, days), date_sub(col, days), add_months(col, months)", "code": "df.select(\"hired\", F.date_add(\"hired\", 7), F.date_sub(\"hired\", 7), F.add_months(\"hired\", 1)).show()", "output": "+----------+------------------+------------------+--------------------+\n|     hired|date_add(hired, 7)|date_sub(hired, 7)|add_months(hired, 1)|\n+----------+------------------+------------------+--------------------+\n|2024-03-15|        2024-03-22|        2024-03-08|          2024-04-15|\n|2023-11-02|        2023-11-09|        2023-10-26|          2023-12-02|\n|2022-06-30|        2022-07-07|        2022-06-23|          2022-07-30|\n+----------+------------------+------------------+--------------------+", "children": [
+        { "name": "Explanation: Adds or subtracts days or months from a date." }
+      ] },
+      { "name": "year(), month(), dayofmonth(), weekofyear(), quarter()", "code": "df.select(\"hired\", F.year(\"hired\"), F.month(\"hired\"), F.dayofmonth(\"hired\"), F.weekofyear(\"hired\"), F.quarter(\"hired\")).show()", "output": "+----------+-----------+------------+-----------------+-----------------+--------------+\n|     hired|year(hired)|month(hired)|dayofmonth(hired)|weekofyear(hired)|quarter(hired)|\n+----------+-----------+------------+-----------------+-----------------+--------------+\n|2024-03-15|       2024|           3|               15|               11|             1|\n|2023-11-02|       2023|          11|                2|               44|             4|\n|2022-06-30|       2022|           6|               30|               26|             2|\n+----------+-----------+------------+-----------------+-----------------+--------------+", "children": [
+        { "name": "Explanation: Extracts the specified unit from a date/timestamp." }
+      ] },
+      { "name": "trunc(date, format), date_trunc(format, timestamp)", "children": [
+        { "name": "Explanation: Truncates a date or timestamp to a specified unit (e.g., 'year', 'month')." }
+      ] }
+    ] },
+    { "name": "Array & Map Functions", "children": [
+      { "name": "explode(col), posexplode(col)", "code": "arr.select(\"id\", F.explode(\"items\")).show()\narr.select(\"id\", F.posexplode(\"items\")).show()", "output": "+---+---+\n| id|col|\n+---+---+\n|  1|  a|\n|  1|  b|\n|  2|  c|\n+---+---+\n\n+---+---+---+\n| id|pos|col|\n+---+---+---+\n|  1|  0|  a|\n|  1|  1|  b|\n|  2|  0|  c|\n+---+---+---+", "children": [
+        { "name": "Explanation: `explode` creates a new row for each element in an array. `posexplode` also includes the element's position." }
+      ] },
+      { "name": "array_contains(col, value)", "code": "arr.filter(F.array_contains(\"items\", \"b\")).show()", "output": "+---+------+------+\n| id| items|  nums|\n+---+------+------+\n|  1|[a, b]|[1, 2]|\n+---+------+------+", "children": [
+        { "name": "Explanation: Returns true if the array column contains the specified value." }
+      ] },
+      { "name": "size(col)", "code": "arr.select(\"id\", F.size(\"items\")).show()", "output": "+---+-----------+\n| id|size(items)|\n+---+-----------+\n|  1|          2|\n|  2|          1|\n+---+-----------+", "children": [
+        { "name": "Explanation: Returns the length of an array or map column." }
+      ] },
+      { "name": "flatten(col)", "code": "arr.select(F.flatten(F.array(\"items\", \"items\"))).show(truncate=False)", "output": "+----------------------------+\n|flatten(array(items, items))|\n+----------------------------+\n|[a, b, a, b]                |\n|[c, c]                      |\n+----------------------------+", "children": [
+        { "name": "Explanation: Flattens an array of arrays into a single array." }
+      ] },
+      { "name": "arrays_zip(col1, col2)", "code": "arr.select(F.arrays_zip(\"items\", \"nums\").alias(\"z\")).show(truncate=False)", "output": "+----------------+\n|z               |\n+----------------+\n|[{a, 1}, {b, 2}]|\n|[{c, 3}]        |\n+----------------+", "children": [
+        { "name": "Explanation: Creates an array of structs combining elements from input arrays." }
+      ] },
+      { "name": "map_keys(col), map_values(col)", "code": "m = F.create_map(F.lit(\"a\"), F.lit(1))\ndf.select(F.map_keys(m), F.map_values(m)).show(1)", "output": "+-------------------+---------------------+\n|map_keys(map(a, 1))|map_values(map(a, 1))|\n+-------------------+---------------------+\n|                [a]|                  [1]|\n+-------------------+---------------------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Returns an array containing the keys or values of a map." }
+      ] }
+    ] },
+    { "name": "Mathematical Functions", "children": [
+      { "name": "round(), floor(), ceil()", "code": "df.select(F.round(F.lit(2.567), 1), F.floor(F.lit(2.9)), F.ceil(F.lit(2.1))).show(1)", "output": "+---------------+----------+---------+\n|round(2.567, 1)|FLOOR(2.9)|CEIL(2.1)|\n+---------------+----------+---------+\n|            2.6|         2|        3|\n+---------------+----------+---------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Standard rounding functions for numerical columns." }
+      ] },
+      { "name": "abs()", "code": "df.select(F.abs(F.lit(-5))).show(1)", "output": "+-------+\n|abs(-5)|\n+-------+\n|      5|\n+-------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Computes the absolute value." }
+      ] },
+      { "name": "sqrt(), pow(base, exp)", "code": "df.select(F.sqrt(F.lit(16)), F.pow(F.lit(2), F.lit(8))).show(1)", "output": "+--------+-----------+\n|SQRT(16)|POWER(2, 8)|\n+--------+-----------+\n|     4.0|      256.0|\n+--------+-----------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Computes the square root or raises a number to a power." }
+      ] },
+      { "name": "log(), log10(), exp()", "code": "df.select(F.log(F.lit(10)), F.log10(F.lit(100)), F.exp(F.lit(1))).show(1)", "output": "+-----------------+----------+------------------+\n|           ln(10)|LOG10(100)|            EXP(1)|\n+-----------------+----------+------------------+\n|2.302585092994046|       2.0|2.7182818284590455|\n+-----------------+----------+------------------+\nonly showing top 1 row", "children": [
+        { "name": "Explanation: Computes natural log, base-10 log, and Euler's number `e` raised to a power." }
+      ] }
+    ] },
+    { "name": "JSON Functions", "children": [
+      { "name": "get_json_object(col, path)", "code": "js.select(F.get_json_object(\"s\", \"$.user.name\")).show()", "output": "+-------------------------------+\n|get_json_object(s, $.user.name)|\n+-------------------------------+\n|                           Asha|\n+-------------------------------+", "children": [
+        { "name": "Explanation: Extracts a JSON object from a JSON string based on a JSON path." }
+      ] },
+      { "name": "from_json(col, schema)", "code": "js.select(F.from_json(\"s\", \"user STRUCT<name: STRING, age: INT>\").alias(\"j\")).select(\"j.user.*\").show()", "output": "+----+---+\n|name|age|\n+----+---+\n|Asha| 30|\n+----+---+", "children": [
+        { "name": "Explanation: Parses a JSON string column into a struct or array with a given schema." }
+      ] },
+      { "name": "to_json(col)", "code": "df.select(F.to_json(F.struct(\"name\", \"salary\"))).show(truncate=False)", "output": "+-------------------------------+\n|to_json(struct(name, salary))  |\n+-------------------------------+\n|{\"name\":\"Asha\",\"salary\":90000} |\n|{\"name\":\"Bilal\",\"salary\":60000}|\n|{\"name\":\"Chen\",\"salary\":75000} |\n+-------------------------------+", "children": [
+        { "name": "Explanation: Converts a struct or array column into a JSON string." }
+      ] }
+    ] },
+    { "name": "Special & Utility Functions", "children": [
+      { "name": "monotonically_increasing_id()", "code": "df.select(\"name\", F.monotonically_increasing_id().alias(\"uid\")).show()", "output": "+-----+----------+\n| name|       uid|\n+-----+----------+\n| Asha|         0|\n|Bilal|8589934592|\n| Chen|8589934593|\n+-----+----------+", "children": [
+        { "name": "Explanation: Generates a globally unique and monotonically increasing 64-bit integer ID. Not guaranteed to be consecutive." }
+      ] },
+      { "name": "spark_partition_id()", "code": "df.repartition(2).groupBy(F.spark_partition_id().alias(\"p\")).count().show()", "output": "+---+-----+\n|  p|count|\n+---+-----+\n|  0|    1|\n|  1|    2|\n+---+-----+", "children": [
+        { "name": "Explanation: Returns the ID of the Spark partition the row belongs to." }
+      ] },
+      { "name": "input_file_name()", "code": "df.write.mode(\"overwrite\").parquet(\"/tmp/gap_pq\")\nspark.read.parquet(\"/tmp/gap_pq\").select(F.input_file_name().substr(-40, 40)).show(2, False)", "output": "+----------------------------------------+\n|substr(input_file_name(), -40, 40)      |\n+----------------------------------------+\n|e3-8508-f196d014d16a-c000.snappy.parquet|\n|e3-8508-f196d014d16a-c000.snappy.parquet|\n+----------------------------------------+\nonly showing top 2 rows", "children": [
+        { "name": "Explanation: Returns the name of the file the row was read from." }
+      ] },
+      { "name": "uuid()", "desc": "Use F.expr(\"uuid()\") for compatibility across versions.", "code": "df.select(\"name\", F.expr(\"uuid()\").alias(\"uuid\")).show(2, False)", "children": [
+        { "name": "Explanation: Generates a universally unique identifier string." }
+      ] }
+    ] },
+    { "name": "Higher-order functions", "desc": "Transform arrays without explode or UDFs.", "children": [
+      { "name": "transform", "code": "df.select(F.transform(\"prices\", lambda x: x * 1.18))" },
+      { "name": "filter", "code": "df.select(F.filter(\"tags\", lambda t: t != \"\"))" },
+      { "name": "aggregate", "code": "df.select(F.aggregate(\"nums\", F.lit(0), lambda acc, x: acc + x))" },
+      { "name": "exists / forall" }
+    ] },
+    { "name": "Struct and map helpers", "children": [
+      { "name": "struct / create_map", "code": "df.select(F.struct(\"id\", \"name\").alias(\"s\"), F.create_map(\"k\", \"v\"))" },
+      { "name": "withField / dropFields", "code": "df.withColumn(\"s\", F.col(\"s\").withField(\"z\", F.lit(1)))" },
+      { "name": "inline / stack" }
+    ] },
+    { "name": "Variant functions (4.0+)", "desc": "Semi-structured data far faster than re-parsing JSON strings.", "children": [
+      { "name": "parse_json", "code": "v = df.select(F.parse_json(\"raw\").alias(\"v\"))" },
+      { "name": "variant_get / try_variant_get", "code": "v.select(F.variant_get(\"v\", \"$.user.id\", \"int\"))" },
+      { "name": "schema_of_variant" },
+      { "name": "variant_set, variant_insert, variant_delete (4.3)" }
+    ] },
+    { "name": "Approximate and advanced aggregates", "children": [
+      { "name": "approx_count_distinct", "code": "df.agg(F.approx_count_distinct(\"user_id\", rsd=0.02))" },
+      { "name": "percentile_approx / median", "code": "df.groupBy(\"g\").agg(F.percentile_approx(\"v\", [0.5, 0.95]), F.median(\"v\"))" },
+      { "name": "max_by / min_by", "code": "df.groupBy(\"user\").agg(F.max_by(\"page\", \"ts\").alias(\"last_page\"))" },
+      { "name": "count_if" }
+    ] },
+    { "name": "Window frames", "children": [
+      { "name": "rowsBetween and rangeBetween", "code": "w = Window.partitionBy(\"id\").orderBy(\"ts\").rowsBetween(Window.unboundedPreceding, Window.currentRow)\ndf.withColumn(\"running\", F.sum(\"amt\").over(w))" },
+      { "name": "Session windows", "code": "df.groupBy(F.session_window(\"ts\", \"10 minutes\"), \"user\").count()" }
+    ] }
+  ] },
+  { "name": "Advanced Operations", "children": [
+    { "name": "Joins", "children": [
+      { "name": "df_A.join(df_B, df_A.id == df_B.id, 'inner')", "code": "a = df.select(\"id\", \"name\"); b = df.select(\"id\", \"salary\")\na.join(b, a.id == b.id, \"inner\").drop(b.id).show()", "output": "+-----+---+------+\n| name| id|salary|\n+-----+---+------+\n| Asha|  1| 90000|\n| Chen|  3| 75000|\n|Bilal|  2| 60000|\n+-----+---+------+", "children": [
+        { "name": "Explanation: Merges two DataFrames based on a join condition. The third argument specifies the join type." }
+      ] },
+      { "name": "Join Types", "children": [
+        { "name": "- **inner**: Default. Keeps rows with keys that exist in both DataFrames.\n- **outer**: Keeps all rows from both DataFrames, filling with nulls where keys don't match.\n- **left** (or **left_outer**): Keeps all rows from the left DataFrame.\n- **right** (or **right_outer**): Keeps all rows from the right DataFrame.\n- **left_semi**: Like an inner join, but only returns columns from the left DataFrame.\n- **left_anti**: Returns rows from the left DataFrame that do NOT have a match in the right DataFrame." }
+      ] },
+      { "name": "Join strategies", "code": "df.join(depts.hint(\"broadcast\"), \"dept\").explain()\ndf.join(depts.hint(\"merge\"), \"dept\").explain()", "output": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- Project [dept#2620, id#2618, name#2619, salary#2621, bonus#2622, hired#2624, city#2626]\n   +- BroadcastHashJoin [dept#2620], [dept#2625], Inner, BuildRight, false, false\n      :- Project [id#2618, name#2619, dept#2620, salary#2621, bonus#2622, cast(hired#2623 as date) AS hired#2624]\n      :  +- Filter isnotnull(dept#2620)\n      :     +- Scan ExistingRDD[id#2618,name#2619,dept#2620,salary#2621,bonus#2622,hired#2623]\n      +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1559]\n         +- Filter isnotnull(dept#2625)\n            +- Scan ExistingRDD[dept#2625,city#2626]\n\n\n== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- Project [dept#2620, id#2618, name#2619, salary#2621, bonus#2622, hired#2624, city#2626]\n   +- SortMergeJoin [dept#2620], [dept#2625], Inner\n      :- Sort [dept#2620 ASC NULLS FIRST], false, 0\n      :  +- Exchange hashpartitioning(dept#2620, 8), ENSURE_REQUIREMENTS, [plan_id=1591]\n      :     +- Project [id#2618, name#2619, dept#2620, salary#2621, bonus#2622, cast(hired#2623 as date) AS hired#2624]\n      :        +- Filter isnotnull(dept#2620)\n      :           +- Scan ExistingRDD[id#2618,name#2619,dept#2620,salary#2621,bonus#2622,hired#2623]\n      +- Sort [dept#2625 ASC NULLS FIRST], false, 0\n         +- Exchange hashpartitioning(dept#2625, 8), ENSURE_REQUIREMENTS, [plan_id=1592]\n            +- Filter isnotnull(dept#2625)", "children": [
+        { "name": "Broadcast hash join", "desc": "Small side copied to every executor; no shuffle of the large side." },
+        { "name": "Sort-merge join", "desc": "Default for two large inputs." },
+        { "name": "Shuffle hash join", "desc": "Builds a hash table per partition." },
+        { "name": "Broadcast nested loop join", "desc": "Fallback for non-equi joins; can be very slow." }
+      ] },
+      { "name": "Avoid duplicate columns", "desc": "Join on column names instead of expressions.", "code": "a.join(b, on=\"id\", how=\"left\")" },
+      { "name": "Lateral join (4.0+)", "code": "df.lateralJoin(spark.tvf.explode(F.col(\"items\").outer()))" }
+    ] },
+    { "name": "Complex Aggregations", "children": [
+      { "name": "df.cube('col1', 'col2').count()", "children": [
+        { "name": "Explanation: Creates aggregations for all possible combinations of the grouping columns. For ('col1', 'col2'), it would calculate aggregations for (col1, col2), (col1), (col2), and an overall total." }
+      ] },
+      { "name": "df.rollup('col1', 'col2').count()", "children": [
+        { "name": "Explanation: Creates hierarchical subtotals from left to right. For ('col1', 'col2'), it would calculate aggregations for (col1, col2), (col1), and an overall total, but NOT for (col2) alone." }
+      ] }
+    ] },
+    { "name": "Pivoting", "children": [
+      { "name": "df.groupBy('dept').pivot('year').sum('sales')", "children": [
+        { "name": "Explanation: Rotates a table by turning unique values from one column (the pivot column, 'year' here) into their own separate columns. It requires an aggregate function to be specified." }
+      ] }
+    ] },
+    { "name": "User-Defined Functions (UDFs)", "children": [
+      { "name": "from pyspark.sql.functions import udf", "code": "from pyspark.sql.functions import udf\nfrom pyspark.sql.types import StringType\nmy_udf = udf(lambda s: s.upper() if s else None, StringType())\ndf.select(my_udf(\"name\")).show()", "output": "+--------------+\n|<lambda>(name)|\n+--------------+\n|          ASHA|\n|         BILAL|\n|          CHEN|\n+--------------+", "children": [
+        { "name": "Explanation: UDFs allow you to define your own custom functions in Python and apply them to DataFrame columns. While powerful, they should be used as a last resort because Spark cannot optimize the Python code, leading to slower performance compared to native Spark functions. It involves serializing data between the JVM and Python, which is expensive." }
+      ] },
+      { "name": "@udf(StringType()) def my_udf(s): return s.upper()", "children": [
+        { "name": "Explanation: The `@udf` decorator is used to register a Python function as a UDF. You must specify the return data type (e.g., `StringType()`, `IntegerType()`) for Spark to understand the schema." }
+      ] },
+      { "name": "df.withColumn('upper_name', my_udf(df.name))", "code": "my_udf = F.udf(lambda s: s.upper(), \"string\")\ndf.withColumn(\"upper_name\", my_udf(df.name)).show()", "output": "+---+-----+----+------+-----+----------+----------+\n| id| name|dept|salary|bonus|     hired|upper_name|\n+---+-----+----+------+-----+----------+----------+\n|  1| Asha|  IT| 90000| 5000|2024-03-15|      ASHA|\n|  2|Bilal|  HR| 60000| NULL|2023-11-02|     BILAL|\n|  3| Chen|  IT| 75000| 3000|2022-06-30|      CHEN|\n+---+-----+----+------+-----+----------+----------+", "children": [
+        { "name": "Explanation: Once registered, the UDF can be called just like any other Spark function on a column." }
+      ] }
+    ] },
+    { "name": "De-duplicate keeping the latest row", "desc": "Deterministic, unlike orderBy followed by dropDuplicates.", "code": "w = Window.partitionBy(\"product_id\").orderBy(F.col(\"ts\").desc(), F.col(\"id\").desc())\nlatest = df.withColumn(\"rn\", F.row_number().over(w)).filter(\"rn = 1\").drop(\"rn\")" },
+    { "name": "SCD Type 1 and Type 2", "desc": "Overwrite current values, or keep history with validity ranges.", "code": "cur = spark.createDataFrame([(1,\"Pune\",\"2025-01-01\",None,True)], \"id int, city string, start string, end string, current boolean\")\nnew = spark.createDataFrame([(1,\"Delhi\",\"2026-01-01\")], \"id int, city string, start string\")\n# Type 1: overwrite the value, no history\ncur.alias(\"c\").join(new.alias(\"n\"), \"id\", \"left\").select(\"id\", F.coalesce(\"n.city\",\"c.city\").alias(\"city\")).show()\n# Type 2: close the old row and add a new one\nchanged = cur.filter(\"current\").alias(\"c\").join(new.alias(\"n\"), \"id\").filter(\"c.city <> n.city\")\nclosed = changed.select(\"id\",\"c.city\",\"c.start\", F.col(\"n.start\").alias(\"end\"), F.lit(False).alias(\"current\"))\nopened = changed.select(\"id\",\"n.city\",\"n.start\", F.lit(None).cast(\"string\").alias(\"end\"), F.lit(True).alias(\"current\"))\nclosed.unionByName(opened).show()", "output": "+---+-----+\n| id| city|\n+---+-----+\n|  1|Delhi|\n+---+-----+\n\n+---+-----+----------+----------+-------+\n| id| city|     start|       end|current|\n+---+-----+----------+----------+-------+\n|  1| Pune|2025-01-01|2026-01-01|  false|\n|  1|Delhi|2026-01-01|      NULL|   true|\n+---+-----+----------+----------+-------+" }
+  ] },
+  { "name": "Performance Tuning & Optimization", "children": [
+    { "name": "Understanding the Spark UI", "children": [
+      { "name": "Jobs", "children": [
+        { "name": "Shows a list of all jobs (triggered by actions) in your application. Useful for getting a high-level overview and identifying long-running actions." }
+      ] },
+      { "name": "Stages", "code": "# Spark UI -> Stages: compare median and max task time (skew), shuffle read/write, spill and GC time\nprint(spark.sparkContext.uiWebUrl)", "children": [
+        { "name": "Drills down into a job to show its stages. A high number of stages often indicates multiple shuffles. Look for stages with long run times or high data shuffle." }
+      ] },
+      { "name": "Tasks", "children": [
+        { "name": "Shows individual tasks within a stage. The summary statistics here can help identify data skew (if some tasks take much longer than the median)." }
+      ] }
+    ] },
+    { "name": "Partitioning", "children": [
+      { "name": "spark.sql.shuffle.partitions", "children": [
+        { "name": "Explanation: The most crucial tuning parameter. It controls the number of partitions that are created after a shuffle operation (like a `groupBy` or `join`). Too few partitions can lead to memory issues and lack of parallelism. Too many can create excessive overhead." }
+      ] },
+      { "name": "df.repartition(num, col)", "children": [
+        { "name": "Explanation: Performs a full shuffle of the data to create a specific number of partitions. Can be used to increase or decrease partitions. Partitioning by a column (`col`) is often used to optimize subsequent joins on that same column." }
+      ] },
+      { "name": "df.coalesce(num)", "code": "print(df.repartition(8).coalesce(2).rdd.getNumPartitions())", "output": "2", "children": [
+        { "name": "Explanation: An optimized way to *decrease* the number of partitions. It avoids a full shuffle by combining existing partitions on the same executor, making it much more efficient than `repartition` for this purpose." }
+      ] }
+    ] },
+    { "name": "Caching / Persistence", "children": [
+      { "name": "df.cache()", "children": [
+        { "name": "Explanation: For DataFrames, cache() uses a memory-and-disk storage level (unlike RDD.cache(), which is memory only). Data is cached when the first action runs." }
+      ] },
+      { "name": "df.persist()", "children": [
+        { "name": "Explanation: Use when a DataFrame is used multiple times in your code, especially after an expensive transformation. Caching it avoids re-computation. Always remember to call `.unpersist()` on the DataFrame when you are finished with it to free up memory." }
+      ] }
+    ] },
+    { "name": "Broadcast Joins", "children": [
+      { "name": "Scenario: Joining a large DataFrame with a small one.", "code": "big = spark.range(100000).withColumn(\"dept\", F.when(F.col(\"id\") % 2 == 0, \"IT\").otherwise(\"HR\"))\nbig.join(F.broadcast(depts), \"dept\").explain()   # BroadcastHashJoin", "output": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- Project [dept#2791, id#2790L, city#2785]\n   +- BroadcastHashJoin [dept#2791], [dept#2784], Inner, BuildRight, false, false\n      :- Project [id#2790L, CASE WHEN ((id#2790L % 2) = 0) THEN IT ELSE HR END AS dept#2791]\n      :  +- Range (0, 100000, step=1, splits=2)\n      +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2188]\n         +- Filter isnotnull(dept#2784)\n            +- Scan ExistingRDD[dept#2784,city#2785]", "children": [
+        { "name": "Explanation: The default join strategy is a shuffle join, which is expensive. If one DataFrame is small enough to fit in the memory of each executor, a broadcast join is much more efficient." }
+      ] },
+      { "name": "F.broadcast(small_df).join(large_df, ...)", "children": [
+        { "name": "Explanation: Spark's optimizer often performs this automatically based on the `spark.sql.autoBroadcastJoinThreshold` setting. However, you can explicitly hint to Spark using the `F.broadcast()` function to broadcast the small DataFrame to all executors, avoiding the shuffle of the large DataFrame." }
+      ] }
+    ] },
+    { "name": "Handling Data Skew", "children": [
+      { "name": "What is it?", "children": [
+        { "name": "Data skew occurs when data is unevenly distributed across partitions. For example, in a `groupBy('city')` operation, the partition for 'New York' might be massive while the one for 'Omaha' is tiny. This causes the task processing the 'New York' partition to become a bottleneck, slowing down the entire stage." }
+      ] },
+      { "name": "Salting", "desc": "Salt the skewed side with a random 0..N-1 value AND replicate (explode) the other side across all N values, then join on key + salt.", "code": "N = 16\nbig = big.withColumn(\"salt\", (F.rand() * N).cast(\"int\"))\nsmall = small.withColumn(\"salt\", F.explode(F.sequence(F.lit(0), F.lit(N - 1))))\njoined = big.join(small, [\"user_id\", \"salt\"]).drop(\"salt\")", "children": [
+        { "name": "Explanation: A common technique to mitigate skew. It involves adding a random key (the 'salt') to the skewed keys. For example, instead of joining on `user_id`, you join on `concat(user_id, '_', floor(rand() * N))`. This distributes the data for the skewed key across `N` different partitions, allowing for parallel processing." }
+      ] }
+    ] },
+    { "name": "Adaptive Query Execution (AQE)", "children": [
+      { "name": "spark.sql.adaptive.enabled = True", "desc": "Enabled by default since Spark 3.2.", "children": [
+        { "name": "Explanation: A powerful optimization framework in Spark 3.x that adjusts query plans at runtime based on the actual data statistics. It can dynamically coalesce shuffle partitions, switch join strategies (e.g., from shuffle sort-merge to broadcast hash join), and optimize joins with data skew." }
+      ] }
+    ] },
+    { "name": "Read the query plan", "code": "df.explain(\"formatted\")" },
+    { "name": "Pushdown and pruning", "desc": "Filter and select early; check PushedFilters in the plan.", "code": "df.write.mode(\"overwrite\").parquet(\"/tmp/gap_pq\")\nspark.read.parquet(\"/tmp/gap_pq\").filter(\"salary > 60000\").select(\"name\").explain()   # PushedFilters, ReadSchema", "output": "== Physical Plan ==\n*(1) Project [name#2806]\n+- *(1) Filter (isnotnull(salary#2808) AND (salary#2808 > 60000))\n   +- *(1) ColumnarToRow\n      +- FileScan parquet [name#2806,salary#2808] Batched: true, DataFilters: [isnotnull(salary#2808), (salary#2808 > 60000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/gap_pq], PartitionFilters: [], PushedFilters: [IsNotNull(salary), GreaterThan(salary,60000)], ReadSchema: struct<name:string,salary:int>" },
+    { "name": "Dynamic partition pruning", "desc": "Dimension filters skip fact partitions at runtime.", "code": "spark.conf.set(\"spark.sql.optimizer.dynamicPartitionPruning.enabled\", \"true\")\ndf.write.mode(\"overwrite\").partitionBy(\"dept\").parquet(\"/tmp/gap_part\")\nspark.read.parquet(\"/tmp/gap_part\").join(depts.filter(\"city = 'Pune'\"), \"dept\").explain()", "output": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- Project [dept#2831, id#2826, name#2827, salary#2828, bonus#2829, hired#2830, city#2820]\n   +- BroadcastHashJoin [dept#2831], [dept#2819], Inner, BuildLeft, false, false\n      :- BroadcastExchange HashedRelationBroadcastMode(List(input[5, string, true]),false), [plan_id=2276]\n      :  +- FileScan parquet [id#2826,name#2827,salary#2828,bonus#2829,hired#2830,dept#2831] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/gap_part], PartitionFilters: [isnotnull(dept#2831), dynamicpruningexpression(dept#2831 IN dynamicpruning#2833)], PushedFilters: [], ReadSchema: struct<id:int,name:string,salary:int,bonus:int,hired:date>\n      :        +- SubqueryAdaptiveBroadcast dynamicpruning#2833, [0], true, Filter ((isnotnull(city#2820) AND (city#2820 = Pune)) AND isnotnull(dept#2819)), [dept#2819]\n      :           +- AdaptiveSparkPlan isFinalPlan=false\n      :              +- Filter ((isnotnull(city#2820) AND (city#2820 = Pune)) AND isnotnull(dept#2819))\n      :                 +- Scan ExistingRDD[dept#2819,city#2820]\n      +- Filter ((isnotnull(city#2820) AND (city#2820 = Pune)) AND isnotnull(dept#2819))\n         +- Scan ExistingRDD[dept#2819,city#2820]" },
+    { "name": "AQE details", "children": [
+      { "name": "Coalesce shuffle partitions", "code": "spark.conf.set(\"spark.sql.adaptive.coalescePartitions.enabled\", \"true\")" },
+      { "name": "Skew join handling", "code": "spark.conf.set(\"spark.sql.adaptive.skewJoin.enabled\", \"true\")" },
+      { "name": "Advisory partition size", "code": "spark.conf.set(\"spark.sql.adaptive.advisoryPartitionSizeInBytes\", \"128m\")" }
+    ] },
+    { "name": "Executor sizing", "desc": "Start near 4-5 cores per executor, leave room for overhead, then measure.", "code": "# spark-submit --num-executors 10 --executor-cores 5 --executor-memory 18g job.py\n# or: --conf spark.dynamicAllocation.enabled=true --conf spark.dynamicAllocation.maxExecutors=50" },
+    { "name": "Dynamic allocation", "code": "spark.dynamicAllocation.enabled=true\nspark.dynamicAllocation.shuffleTracking.enabled=true" },
+    { "name": "Memory overhead", "desc": "spark.executor.memoryOverhead covers Python workers and off-heap use.", "code": "# spark-submit --executor-memory 8g --conf spark.executor.memoryOverhead=2g --conf spark.executor.pyspark.memory=1g job.py" },
+    { "name": "Small files problem", "desc": "Compact output; control records per file.", "code": "df.write.option(\"maxRecordsPerFile\", 1000000)" },
+    { "name": "Common errors", "children": [
+      { "name": "Driver out of memory", "desc": "Usually collect() or toPandas() on large data, or a too-large broadcast." },
+      { "name": "Executor out of memory", "desc": "Skewed partitions, large groups in pandas functions, low overhead memory." },
+      { "name": "Task not serializable", "desc": "Do not capture sessions or connections inside functions sent to executors." },
+      { "name": "FetchFailedException", "desc": "Lost shuffle data, often after an executor died." },
+      { "name": "Metrics with observe()", "code": "from pyspark.sql import Observation\nobs = Observation(\"q\")\ndf.observe(obs, F.count(F.lit(1)).alias(\"rows\")).write.parquet(\"out\")\nprint(obs.get)" }
+    ] }
+  ] },
+  { "name": "Structured Streaming", "children": [
+    { "name": "Core Concepts", "children": [
+      { "name": "Unbounded Table Model", "children": [
+        { "name": "The fundamental idea of Structured Streaming is to treat a live data stream as a table that is continuously being appended to. This allows you to apply the same DataFrame API operations (select, filter, groupBy, etc.) to streaming data as you would to static data." }
+      ] },
+      { "name": "Micro-batch Processing", "desc": "Exactly-once end to end requires a replayable source, checkpointing and an idempotent or transactional sink.", "code": "q = (spark.readStream.format(\"rate\").option(\"rowsPerSecond\", 5).load()\n     .writeStream.format(\"memory\").queryName(\"ticks\").trigger(availableNow=True).start())\nq.awaitTermination(30)", "children": [
+        { "name": "The engine processes streaming data in small, discrete batches. It periodically checks the streaming source and runs a batch query on any new data that has arrived since the last batch. This provides end-to-end exactly-once fault tolerance guarantees." }
+      ] }
+    ] },
+    { "name": "Reading & Writing Streams", "children": [
+      { "name": "readStream", "children": [
+        { "name": "The entry point for reading streaming data, e.g., `spark.readStream.format('kafka')...load()`." }
+      ] },
+      { "name": "writeStream", "children": [
+        { "name": "The entry point for writing streaming data to a sink, e.g., `df.writeStream.format('parquet').outputMode('append').start('path')`." }
+      ] },
+      { "name": "Sources & Sinks", "children": [
+        { "name": "Common sources (inputs) and sinks (outputs) include Kafka, Kinesis, Event Hubs, and file systems (CSV, JSON, Parquet, Delta Lake). Special sinks like 'console' and 'memory' are available for debugging." }
+      ] }
+    ] },
+    { "name": "Windowing & Watermarking", "children": [
+      { "name": "Tumbling Windows", "children": [
+        { "name": "Grouping data into fixed-size, non-overlapping time windows, e.g., `F.window('event_time', '5 minutes')` to count events every 5 minutes." }
+      ] },
+      { "name": "Watermarking", "children": [
+        { "name": "`df.withWatermark('event_time', '10 minutes')`. A watermark is a mechanism that tells the streaming engine how late to expect data to arrive. It allows the engine to manage and clean up old state for windowed aggregations, which is crucial for long-running streams." }
+      ] }
+    ] },
+    { "name": "Output modes", "desc": "append (new rows), update (changed rows), complete (whole result).", "code": "# append: finalised rows only; update: changed rows; complete: whole result\n# agg.writeStream.outputMode(\"update\").format(\"console\").start()" },
+    { "name": "Triggers", "code": ".trigger(processingTime=\"1 minute\")\n.trigger(availableNow=True)" },
+    { "name": "Real-Time Mode (PySpark 4.2+)", "desc": "Millisecond-level latency for supported queries; stateful support expanded in 4.3.", "code": "# kafka_out.trigger(realTime=\"5 minutes\").outputMode(\"update\").start()   # low latency; see source and sink support" },
+    { "name": "Checkpointing", "desc": "Required for recovery; one checkpoint location per query.", "code": "# df.writeStream.option(\"checkpointLocation\", \"s3://bucket/ck/orders\").start(\"s3://bucket/out/orders\")" },
+    { "name": "End-to-end Kafka example", "code": "events = (spark.readStream.format(\"kafka\")\n  .option(\"kafka.bootstrap.servers\", \"broker:9092\")\n  .option(\"subscribe\", \"orders\").load()\n  .select(F.from_json(F.col(\"value\").cast(\"string\"), \"id STRING, amount DOUBLE, ts TIMESTAMP\").alias(\"e\"))\n  .select(\"e.*\"))\nq = (events.withWatermark(\"ts\", \"10 minutes\")\n  .groupBy(F.window(\"ts\", \"5 minutes\")).sum(\"amount\")\n  .writeStream.outputMode(\"append\").format(\"parquet\")\n  .option(\"path\", \"out/\").option(\"checkpointLocation\", \"ckpt/\").start())\nq.awaitTermination()" },
+    { "name": "foreachBatch", "desc": "Apply batch logic to each micro-batch; make writes idempotent.", "code": "def upsert(batch, batch_id): batch.write.mode(\"append\").saveAsTable(\"t\")\nstream.writeStream.foreachBatch(upsert).start()" },
+    { "name": "dropDuplicatesWithinWatermark", "desc": "Bounded-state de-duplication.", "code": "events.withWatermark(\"ts\", \"1 hour\").dropDuplicatesWithinWatermark([\"id\"])" },
+    { "name": "Stream-stream joins", "desc": "Use watermarks and time-range conditions to bound state.", "code": "a = spark.readStream.format(\"rate\").load().selectExpr(\"value AS id\", \"timestamp AS t1\").withWatermark(\"t1\", \"10 seconds\")\nb = spark.readStream.format(\"rate\").load().selectExpr(\"value AS id2\", \"timestamp AS t2\").withWatermark(\"t2\", \"10 seconds\")\njoined = a.join(b, F.expr(\"id = id2 AND t2 BETWEEN t1 AND t1 + INTERVAL 5 SECONDS\"))\nprint(joined.isStreaming)", "output": "True" },
+    { "name": "Arbitrary state: transformWithState (4.0+)", "desc": "Timers, TTL and multiple state variables via a StatefulProcessor.", "code": "from pyspark.sql.streaming import StatefulProcessor\nclass Count(StatefulProcessor):\n    def init(self, handle):\n        self.state = handle.getValueState(\"n\", \"n long\")\n    def handleInputRows(self, key, rows, timerValues):\n        n = self.state.get()[0] if self.state.exists() else 0\n        n += sum(len(pdf) for pdf in rows)\n        self.state.update((n,))\n        import pandas as pd\n        yield pd.DataFrame({\"key\": [key[0]], \"n\": [n]})\n# stream.groupBy(\"key\").transformWithStateInPandas(Count(), \"key string, n long\", \"Update\", \"None\")" },
+    { "name": "State store", "desc": "RocksDB provider handles large state.", "code": "spark.conf.set(\"spark.sql.streaming.stateStore.providerClass\",\n  \"org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider\")" },
+    { "name": "Monitoring", "code": "q.lastProgress\nq.status" }
+  ] },
+  { "name": "Machine Learning with MLlib", "children": [
+    { "name": "MLlib Concepts", "children": [
+      { "name": "Based on the DataFrame API.", "code": "from pyspark.ml import Pipeline\nfrom pyspark.ml.feature import VectorAssembler\nVectorAssembler(inputCols=[\"id\",\"salary\"], outputCol=\"features\").transform(df).select(\"features\").show(3, False)", "output": "+-------------+\n|features     |\n+-------------+\n|[1.0,90000.0]|\n|[2.0,60000.0]|\n|[3.0,75000.0]|\n+-------------+", "children": [
+        { "name": "Modern MLlib uses DataFrames as the primary data structure, allowing for easy integration with the rest of the Spark ecosystem." }
+      ] },
+      { "name": "Transformer", "code": "from pyspark.ml.feature import Binarizer\nBinarizer(threshold=70000.0, inputCol=\"s\", outputCol=\"high\").transform(df.select(F.col(\"salary\").cast(\"double\").alias(\"s\"))).show()", "output": "+-------+----+\n|      s|high|\n+-------+----+\n|90000.0| 1.0|\n|60000.0| 0.0|\n|75000.0| 1.0|\n+-------+----+", "children": [
+        { "name": "An algorithm which can transform one DataFrame into another DataFrame. For example, a feature transformer that creates a new column, or a trained model that adds a prediction column." }
+      ] },
+      { "name": "Estimator", "children": [
+        { "name": "An algorithm which can be fit on a DataFrame to produce a Transformer. For example, a classification algorithm like `LogisticRegression` is an Estimator. When you call its `.fit()` method, it produces a `LogisticRegressionModel`, which is a Transformer." }
+      ] },
+      { "name": "Pipeline", "code": "from pyspark.ml import Pipeline\nfrom pyspark.ml.feature import StringIndexer, VectorAssembler\np = Pipeline(stages=[StringIndexer(inputCol=\"dept\", outputCol=\"dept_i\"), VectorAssembler(inputCols=[\"dept_i\",\"salary\"], outputCol=\"features\")])\np.fit(df).transform(df).select(\"dept\",\"features\").show()", "output": "+----+-------------+\n|dept|     features|\n+----+-------------+\n|  IT|[0.0,90000.0]|\n|  HR|[1.0,60000.0]|\n|  IT|[0.0,75000.0]|\n+----+-------------+", "children": [
+        { "name": "A `Pipeline` chains multiple Transformers and Estimators together to specify an ML workflow. This helps to ensure the same sequence of feature processing steps is applied to both training and test data." }
+      ] }
+    ] },
+    { "name": "Feature Engineering", "children": [
+      { "name": "VectorAssembler", "code": "from pyspark.ml.feature import VectorAssembler\nVectorAssembler(inputCols=[\"id\",\"salary\"], outputCol=\"features\").transform(df).select(\"features\").show(truncate=False)", "output": "+-------------+\n|features     |\n+-------------+\n|[1.0,90000.0]|\n|[2.0,60000.0]|\n|[3.0,75000.0]|\n+-------------+", "children": [
+        { "name": "A crucial transformer that combines a list of columns into a single vector column, which is the required input format for most MLlib algorithms." }
+      ] },
+      { "name": "StringIndexer", "code": "from pyspark.ml.feature import StringIndexer\nStringIndexer(inputCol=\"dept\", outputCol=\"dept_i\").fit(df).transform(df).select(\"dept\",\"dept_i\").show()", "output": "+----+------+\n|dept|dept_i|\n+----+------+\n|  IT|   0.0|\n|  HR|   1.0|\n|  IT|   0.0|\n+----+------+", "children": [
+        { "name": "An estimator that converts a column of string labels into a column of numerical indices." }
+      ] },
+      { "name": "OneHotEncoder", "children": [
+        { "name": "An estimator (since Spark 3.0) that maps label indices to binary vectors with at most a single one-value." }
+      ] },
+      { "name": "StandardScaler", "code": "from pyspark.ml.feature import StandardScaler, VectorAssembler\nv = VectorAssembler(inputCols=[\"salary\"], outputCol=\"f\").transform(df)\nStandardScaler(inputCol=\"f\", outputCol=\"z\", withMean=True).fit(v).transform(v).select(\"salary\",\"z\").show(truncate=False)", "output": "+------+------+\n|salary|z     |\n+------+------+\n|90000 |[1.0] |\n|60000 |[-1.0]|\n|75000 |[0.0] |\n+------+------+", "children": [
+        { "name": "An estimator that scales features to have zero mean and unit standard deviation." }
+      ] }
+    ] },
+    { "name": "Modeling & Evaluation", "children": [
+      { "name": "Classification", "code": "from pyspark.ml.classification import LogisticRegression\nfrom pyspark.ml.linalg import Vectors\nt = spark.createDataFrame([(0.0, Vectors.dense(0.0)), (1.0, Vectors.dense(5.0))]*5, [\"label\",\"features\"])\nLogisticRegression(maxIter=5).fit(t).transform(t).select(\"label\",\"prediction\").distinct().show()", "output": "+-----+----------+\n|label|prediction|\n+-----+----------+\n|  0.0|       0.0|\n|  1.0|       1.0|\n+-----+----------+", "children": [
+        { "name": "Algorithms: `LogisticRegression`, `DecisionTreeClassifier`, `RandomForestClassifier`, `GBTClassifier`" }
+      ] },
+      { "name": "Regression", "code": "from pyspark.ml.regression import LinearRegression\nfrom pyspark.ml.linalg import Vectors\nt = spark.createDataFrame([(2.0*i, Vectors.dense(float(i))) for i in range(10)], [\"label\",\"features\"])\nm = LinearRegression().fit(t); print(round(m.coefficients[0], 3), round(m.summary.r2, 3))", "output": "2.0 1.0", "children": [
+        { "name": "Algorithms: `LinearRegression`, `GeneralizedLinearRegression`, `DecisionTreeRegressor`" }
+      ] },
+      { "name": "Clustering", "code": "from pyspark.ml.clustering import KMeans\nfrom pyspark.ml.linalg import Vectors\nt = spark.createDataFrame([(Vectors.dense(x),) for x in [1.0, 1.2, 9.0, 9.3]], [\"features\"])\nKMeans(k=2, seed=1).fit(t).transform(t).show()", "output": "+--------+----------+\n|features|prediction|\n+--------+----------+\n|   [1.0]|         0|\n|   [1.2]|         0|\n|   [9.0]|         1|\n|   [9.3]|         1|\n+--------+----------+", "children": [
+        { "name": "Algorithms: `KMeans`, `LDA`, `GaussianMixture`" }
+      ] },
+      { "name": "Evaluators", "children": [
+        { "name": "Tools to assess model performance, e.g., `BinaryClassificationEvaluator` (for AUC), `MulticlassClassificationEvaluator` (for F1-score, accuracy), `RegressionEvaluator` (for RMSE)." }
+      ] }
+    ] },
+    { "name": "Full pipeline example", "code": "from pyspark.ml import Pipeline\nfrom pyspark.ml.feature import StringIndexer, OneHotEncoder, VectorAssembler\nfrom pyspark.ml.classification import LogisticRegression\ntrain, test = df.randomSplit([0.8, 0.2], seed=42)\npipe = Pipeline(stages=[\n    StringIndexer(inputCol=\"city\", outputCol=\"ci\", handleInvalid=\"keep\"),\n    OneHotEncoder(inputCols=[\"ci\"], outputCols=[\"cv\"]),\n    VectorAssembler(inputCols=[\"cv\", \"age\"], outputCol=\"features\"),\n    LogisticRegression(labelCol=\"label\")])\nmodel = pipe.fit(train)\npred = model.transform(test)" },
+    { "name": "Model selection", "children": [
+      { "name": "CrossValidator and ParamGridBuilder", "code": "from pyspark.ml.tuning import CrossValidator, ParamGridBuilder\nfrom pyspark.ml.evaluation import BinaryClassificationEvaluator\nlr = LogisticRegression()\ngrid = ParamGridBuilder().addGrid(lr.regParam, [0.01, 0.1]).build()\ncv = CrossValidator(estimator=lr, estimatorParamMaps=grid, evaluator=BinaryClassificationEvaluator(), numFolds=3)" },
+      { "name": "TrainValidationSplit" }
+    ] },
+    { "name": "Recommendation: ALS", "code": "from pyspark.ml.recommendation import ALS\nr = spark.createDataFrame([(0,0,4.0),(0,1,2.0),(1,1,3.0),(1,2,5.0)], \"user int, item int, rating float\")\nm = ALS(userCol=\"user\", itemCol=\"item\", ratingCol=\"rating\", rank=2, maxIter=3, coldStartStrategy=\"drop\", seed=1).fit(r)\nm.recommendForAllUsers(2).show(truncate=False)", "output": "+----+--------------------------------+\n|user|recommendations                 |\n+----+--------------------------------+\n|0   |[{0, 3.9189587}, {1, 1.9925919}]|\n|1   |[{2, 4.9377637}, {1, 2.9847383}]|\n+----+--------------------------------+" },
+    { "name": "Save and load", "code": "model.write().overwrite().save(\"models/churn\")\nfrom pyspark.ml import PipelineModel\nPipelineModel.load(\"models/churn\")" }
+  ] },
+  { "name": "Ecosystem & Deployment", "children": [
+    { "name": "Delta Lake", "children": [
+      { "name": "An open-source storage layer that brings ACID transactions, scalable metadata handling, and time travel (data versioning) capabilities to Spark. It's built on top of Parquet and is designed to build reliable and performant data lakes." }
+    ] },
+    { "name": "MLflow", "code": "# pip install mlflow\n# import mlflow; mlflow.pyspark.ml.autolog()\n# with mlflow.start_run(): model = pipeline.fit(train); mlflow.spark.log_model(model, \"model\")", "children": [
+      { "name": "An open-source platform for managing the complete machine learning lifecycle. It includes tools for tracking experiments, packaging code into reproducible runs, and sharing and deploying models." }
+    ] },
+    { "name": "Deployment", "children": [
+      { "name": "Local Mode", "code": "# spark-submit --master \"local[4]\" app.py", "children": [
+        { "name": "Runs Spark on a single machine. Ideal for development and testing." }
+      ] },
+      { "name": "Standalone Cluster", "code": "# ./sbin/start-master.sh\n# ./sbin/start-worker.sh spark://master:7077\n# spark-submit --master spark://master:7077 app.py", "children": [
+        { "name": "A simple cluster manager included with Spark. Good for small, dedicated clusters." }
+      ] },
+      { "name": "YARN / Kubernetes", "code": "# spark-submit --master yarn --deploy-mode cluster app.py\n# spark-submit --master k8s://https://host:6443 --conf spark.kubernetes.container.image=repo/spark:4.3.0 local:///opt/app.py", "children": [
+        { "name": "Robust, production-grade cluster managers that allow Spark to share resources with other applications in a large-scale environment." }
+      ] },
+      { "name": "Cloud Platforms", "code": "# AWS:   aws emr-serverless start-job-run ...\n# GCP:   gcloud dataproc batches submit pyspark app.py --region=asia-south1\n# Azure / Databricks: databricks jobs run-now <job-id>", "children": [
+        { "name": "Managed services that simplify the process of deploying and scaling Spark clusters, such as Databricks, AWS EMR, Google Cloud Dataproc, and Azure Synapse Analytics." }
+      ] }
+    ] }
+  ] },
+  { "name": "Spark SQL", "children": [
+    { "name": "Temporary views", "code": "df.createOrReplaceTempView(\"sales\")\nspark.sql(\"SELECT region, SUM(amount) FROM sales GROUP BY region\").show()" },
+    { "name": "Parameterized queries", "desc": "Safe substitution of values.", "code": "spark.sql(\"SELECT * FROM sales WHERE amount > :min\", args={\"min\": 100})" },
+    { "name": "Join and repartition hints", "code": "SELECT /*+ BROADCAST(d) */ * FROM fact f JOIN dim d USING (id);" },
+    { "name": "CTEs and window functions", "code": "WITH r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) rn FROM emp)\nSELECT * FROM r WHERE rn = 1;" },
+    { "name": "QUALIFY (4.2)", "desc": "Filter on window results without a subquery.", "code": "SELECT * FROM emp QUALIFY ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) = 1;" },
+    { "name": "Pipe syntax (4.0+)", "code": "FROM orders |> WHERE amount > 10 |> AGGREGATE SUM(amount) AS total GROUP BY region;" },
+    { "name": "SQL user-defined functions (4.0+)", "code": "CREATE TEMPORARY FUNCTION with_tax(p DOUBLE) RETURNS DOUBLE RETURN p * 1.18;" },
+    { "name": "Session variables (4.0+)", "code": "DECLARE OR REPLACE VARIABLE cutoff DATE DEFAULT current_date();\nSET VAR cutoff = DATE'2026-01-01';" },
+    { "name": "SQL scripting (4.1)", "desc": "Variables, IF, loops and handlers in SQL blocks.", "code": "BEGIN\n  DECLARE i INT DEFAULT 0;\n  WHILE i < 3 DO SET i = i + 1; END WHILE;\n  SELECT i;\nEND" },
+    { "name": "String collation (4.0+)", "code": "SELECT 'a' = 'A' COLLATE UTF8_LCASE;" },
+    { "name": "MERGE INTO", "code": "MERGE INTO t USING s ON t.id = s.id\nWHEN MATCHED THEN UPDATE SET *\nWHEN NOT MATCHED THEN INSERT *;" },
+    { "name": "New in 4.2 and 4.3", "children": [
+      { "name": "CHANGES clause (4.2)", "desc": "Query change data from supporting tables." },
+      { "name": "NEAREST BY (4.2)", "desc": "Top-K nearest-match join." },
+      { "name": "Metric views (4.2)", "desc": "Define reusable measures and dimensions." },
+      { "name": "Geometry and geography (4.2)", "desc": "Spatial types with ST_* functions." },
+      { "name": "JSON_TABLE (4.3)", "desc": "Turn a JSON document into rows." },
+      { "name": "ASOF JOIN (4.3)", "desc": "Match each row to the closest row in time. Off by default.", "code": "spark.conf.set(\"spark.sql.join.asofJoin.enabled\", \"true\")" },
+      { "name": "TIME and nanosecond timestamps", "desc": "TIME type, and preview TIMESTAMP precision 7 to 9 in 4.3." }
+    ] }
+  ] },
+  { "name": "User-Defined Functions & Pandas", "children": [
+    { "name": "Prefer built-ins", "desc": "Built-in functions are optimized; use UDFs only when nothing else fits.", "code": "df.select(F.upper(\"name\")).explain()   # built-in: no BatchEvalPython step\ndf.select(F.udf(str.upper, \"string\")(\"name\")).explain()", "output": "== Physical Plan ==\n*(1) Project [upper(name#3580) AS upper(name)#3592]\n+- *(1) Scan ExistingRDD[id#3579,name#3580,dept#3581,salary#3582,bonus#3583,hired#3584]\n\n\n== Physical Plan ==\n*(2) Project [pythonUDF0#3595 AS upper(name)#3594]\n+- ArrowEvalPython [upper(name#3580)#3593], [pythonUDF0#3595], 101\n   +- *(1) Project [name#3580]\n      +- *(1) Scan ExistingRDD[id#3579,name#3580,dept#3581,salary#3582,bonus#3583,hired#3584]" },
+    { "name": "Arrow Python UDF", "code": "@F.udf(returnType=\"string\", useArrow=True)\ndef norm(s): return s.strip().lower() if s else None" },
+    { "name": "Pandas (vectorized) UDF", "code": "import pandas as pd\n@F.pandas_udf(\"double\")\ndef c_to_f(c: pd.Series) -> pd.Series: return c * 9 / 5 + 32" },
+    { "name": "Native Arrow UDF (4.1+)", "code": "import pyarrow as pa, pyarrow.compute as pc\n@F.arrow_udf(\"bigint\")\ndef add_one(a: pa.Array) -> pa.Array: return pc.add(a, 1)" },
+    { "name": "applyInPandas", "desc": "Whole group processed as one pandas DataFrame; each group must fit in memory.", "code": "def center(pdf): return pdf.assign(v=pdf.v - pdf.v.mean())\ndf.groupBy(\"id\").applyInPandas(center, schema=\"id long, v double\")" },
+    { "name": "mapInPandas / mapInArrow", "desc": "Iterator over batches for partition-wise processing.", "code": "def keep(it):\n    for pdf in it:\n        yield pdf[pdf.salary > 60000]\ndf.select(\"name\",\"salary\").mapInPandas(keep, \"name string, salary int\").show()", "output": "+----+------+\n|name|salary|\n+----+------+\n|Asha| 90000|\n|Chen| 75000|\n+----+------+" },
+    { "name": "cogroup().applyInPandas", "desc": "Combine two grouped DataFrames.", "code": "def merge(l, r):\n    import pandas as pd\n    return pd.merge(l, r, on=\"dept\")\ndf.select(\"dept\",\"name\").groupBy(\"dept\").cogroup(depts.groupBy(\"dept\")).applyInPandas(merge, \"dept string, name string, city string\").show()", "output": "+----+-----+-----+\n|dept| name| city|\n+----+-----+-----+\n|  HR|Bilal|Delhi|\n|  IT| Asha| Pune|\n|  IT| Chen| Pune|\n+----+-----+-----+" },
+    { "name": "Python UDTF", "desc": "One input can return many rows.", "code": "@F.udtf(returnType=\"word: string\")\nclass Split:\n    def eval(self, text: str):\n        for w in text.split():\n            yield (w,)\nSplit(F.lit(\"hello spark\")).show()" },
+    { "name": "Register for SQL", "code": "spark.udf.register(\"norm\", norm)" },
+    { "name": "pandas API on Spark", "code": "import pyspark.pandas as ps\npsdf = ps.read_csv(\"data.csv\")\npsdf.groupby(\"city\").amount.sum()" },
+    { "name": "Python Data Source API (4.0+)", "desc": "Write custom batch or streaming connectors in Python.", "code": "from pyspark.sql.datasource import DataSource, DataSourceReader\nclass Reader(DataSourceReader):\n    def read(self, partition): yield (1, \"hello\")\nclass Demo(DataSource):\n    @classmethod\n    def name(cls): return \"demo\"\n    def schema(self): return \"id int, msg string\"\n    def reader(self, schema): return Reader()\nspark.dataSource.register(Demo)\nspark.read.format(\"demo\").load().show()" },
+    { "name": "Plotting API (4.0+)", "code": "df.plot.bar(x=\"city\", y=\"total\")" }
+  ] },
+  { "name": "Declarative Pipelines", "children": [
+    { "name": "Overview (4.1+)", "desc": "Declare datasets; Spark works out dependencies, order, checkpoints and retries.", "code": "# pip install \"pyspark[pipelines]\";  spark-pipelines init --name demo;  spark-pipelines run\nfrom pyspark import pipelines as dp\n@dp.materialized_view\ndef paid_orders():\n    return spark.read.table(\"orders\").where(\"status = 'paid'\")" },
+    { "name": "Python definitions", "code": "from pyspark import pipelines as dp\n\n@dp.materialized_view\ndef daily_sales():\n    return spark.read.table(\"orders\").groupBy(\"day\").sum(\"amount\")" },
+    { "name": "Streaming tables", "code": "@dp.table\ndef raw_events():\n    return spark.readStream.format(\"kafka\").option(\"kafka.bootstrap.servers\", \"b:9092\").option(\"subscribe\", \"e\").load()" },
+    { "name": "spark-pipelines CLI", "code": "spark-pipelines init --name demo\nspark-pipelines run" },
+    { "name": "Auto CDC (4.2+)", "desc": "Apply change feeds to a target table. SCD Type 2 arrived in 4.3.", "code": "from pyspark import pipelines as dp\ndp.create_streaming_table(\"customers\")\ndp.create_auto_cdc_flow(target=\"customers\", source=\"customer_changes\", keys=[\"id\"], sequence_by=\"updated_at\", stored_as_scd_type=2)" }
+  ] },
+  { "name": "Testing, Quality & Production", "children": [
+    { "name": "Test DataFrames", "code": "from pyspark.testing import assertDataFrameEqual, assertSchemaEqual\nassertDataFrameEqual(actual, expected)" },
+    { "name": "pytest session fixture", "code": "import pytest\nfrom pyspark.sql import SparkSession\n@pytest.fixture(scope=\"session\")\ndef spark():\n    s = SparkSession.builder.master(\"local[2]\").appName(\"tests\").getOrCreate()\n    yield s\n    s.stop()" },
+    { "name": "Code organisation", "desc": "Keep transformations as pure DataFrame-in, DataFrame-out functions; do I/O at the edges.", "code": "def add_tax(d):            # pure function: easy to unit test\n    return d.withColumn(\"tax\", F.col(\"salary\") * 0.1)\ndf.transform(add_tax).show()", "output": "+---+-----+----+------+-----+----------+------+\n| id| name|dept|salary|bonus|     hired|   tax|\n+---+-----+----+------+-----+----------+------+\n|  1| Asha|  IT| 90000| 5000|2024-03-15|9000.0|\n|  2|Bilal|  HR| 60000| NULL|2023-11-02|6000.0|\n|  3| Chen|  IT| 75000| 3000|2022-06-30|7500.0|\n+---+-----+----+------+-----+----------+------+" },
+    { "name": "Idempotent jobs", "desc": "Re-running a date must not duplicate data.", "code": "spark.conf.set(\"spark.sql.sources.partitionOverwriteMode\", \"dynamic\")\ndf.write.mode(\"overwrite\").partitionBy(\"dept\").parquet(\"/tmp/gap_part\")\ndf.write.mode(\"overwrite\").partitionBy(\"dept\").parquet(\"/tmp/gap_part\")   # rerun\nprint(spark.read.parquet(\"/tmp/gap_part\").count())", "output": "3" },
+    { "name": "Data quality checks", "desc": "Validate nulls, uniqueness and ranges before publishing.", "code": "bad = df.agg(F.count_if(F.col(\"salary\") <= 0).alias(\"bad_salary\"), (F.count(\"*\") - F.countDistinct(\"id\")).alias(\"dup_ids\")).first()\nassert bad.bad_salary == 0 and bad.dup_ids == 0, bad\nprint(bad)", "output": "Row(bad_salary=0, dup_ids=0)" },
+    { "name": "Logging and error handling", "code": "from pyspark.errors import AnalysisException\ntry:\n    spark.read.table(\"missing\")\nexcept AnalysisException as e:\n    print(e.getCondition(), e.getSqlState())" },
+    { "name": "Secrets", "desc": "Read credentials from a secret manager, never hard-code them.", "code": "import os\npassword = os.environ.get(\"DB_PASSWORD\")   # or the platform's secret manager; never hard-code" },
+    { "name": "Orchestration", "desc": "Airflow, Dagster or platform workflows schedule and retry jobs.", "code": "# Airflow\n# SparkSubmitOperator(task_id=\"etl\", application=\"jobs/etl.py\", conf={\"spark.sql.shuffle.partitions\": \"200\"})" }
+  ] },
+  { "name": "Table Formats & Lakehouse", "children": [
+    { "name": "Delta Lake, Apache Iceberg, Apache Hudi", "desc": "Add ACID transactions, schema evolution and time travel on object storage.", "code": "# df.write.format(\"delta\").mode(\"overwrite\").save(path)\n# df.writeTo(\"cat.db.emp\").using(\"iceberg\").createOrReplace()\n# df.write.format(\"hudi\").option(\"hoodie.table.name\", \"emp\").mode(\"append\").save(path)" },
+    { "name": "Medallion architecture", "desc": "Bronze raw, silver cleaned, gold aggregated.", "code": "bronze = df                                                        # raw\nsilver = bronze.dropDuplicates([\"id\"]).filter(\"salary > 0\")       # cleaned\ngold = silver.groupBy(\"dept\").agg(F.sum(\"salary\").alias(\"cost\"))   # business level\ngold.show()", "output": "+----+------+\n|dept|  cost|\n+----+------+\n|  HR| 60000|\n|  IT|165000|\n+----+------+" },
+    { "name": "Delta MERGE example", "desc": "Requires the delta-spark package.", "code": "from delta.tables import DeltaTable\n(DeltaTable.forName(spark, \"silver.users\").alias(\"t\")\n  .merge(updates.alias(\"s\"), \"t.id = s.id\")\n  .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())" },
+    { "name": "Time travel", "code": "spark.read.format(\"delta\").option(\"versionAsOf\", 3).load(path)" },
+    { "name": "Schema evolution", "code": "df.select(\"id\").write.mode(\"overwrite\").parquet(\"/tmp/gap_se/v=1\")\ndf.select(\"id\",\"name\").write.mode(\"overwrite\").parquet(\"/tmp/gap_se/v=2\")\nspark.read.option(\"mergeSchema\", \"true\").parquet(\"/tmp/gap_se\").printSchema()", "output": "root\n |-- id: integer (nullable = true)\n |-- name: string (nullable = true)\n |-- v: integer (nullable = true)" }
+  ] },
+  { "name": "Practice Projects", "children": [
+    { "name": "Batch ETL", "desc": "CSV to partitioned Parquet with validation and tests.", "code": "raw = df\nclean = raw.dropDuplicates([\"id\"]).fillna({\"bonus\": 0}).withColumn(\"total\", F.col(\"salary\") + F.col(\"bonus\"))\nclean.write.mode(\"overwrite\").partitionBy(\"dept\").parquet(\"/tmp/gap_etl\")\nspark.read.parquet(\"/tmp/gap_etl\").groupBy(\"dept\").agg(F.sum(\"total\")).show()", "output": "+----+----------+\n|dept|sum(total)|\n+----+----------+\n|  IT|    173000|\n|  HR|     60000|\n+----+----------+" },
+    { "name": "Streaming analytics", "desc": "Kafka to windowed aggregates with watermarking.", "code": "s = spark.readStream.format(\"rate\").option(\"rowsPerSecond\", 10).load()\nagg = s.withWatermark(\"timestamp\", \"1 minute\").groupBy(F.window(\"timestamp\", \"30 seconds\")).count()\nq = agg.writeStream.outputMode(\"complete\").format(\"memory\").queryName(\"per_window\").start()\nq.processAllAvailable(); q.stop()" },
+    { "name": "Skew lab", "desc": "Create skewed data, then compare AQE, broadcast and salting.", "code": "skew = spark.range(200000).withColumn(\"k\", F.when(F.col(\"id\") < 180000, 0).otherwise(F.col(\"id\") % 100))\nskew.groupBy(\"k\").count().orderBy(F.desc(\"count\")).show(3)\nskew.withColumn(\"salt\", (F.rand(1) * 8).cast(\"int\")).groupBy(\"k\",\"salt\").count().groupBy(\"k\").agg(F.sum(\"count\").alias(\"n\")).orderBy(F.desc(\"n\")).show(3)", "output": "+---+------+\n|  k| count|\n+---+------+\n|  0|180200|\n|  2|   200|\n| 12|   200|\n+---+------+\nonly showing top 3 rows\n+---+------+\n|  k|     n|\n+---+------+\n|  0|180200|\n| 12|   200|\n| 93|   200|\n+---+------+\nonly showing top 3 rows" },
+    { "name": "ML churn pipeline", "desc": "Features, cross-validation and model persistence.", "code": "from pyspark.ml import Pipeline\nfrom pyspark.ml.feature import VectorAssembler\nfrom pyspark.ml.classification import LogisticRegression\ndata = spark.createDataFrame([(1, 20, 1), (30, 1, 0), (2, 15, 1), (40, 0, 0)]*5, \"tenure int, tickets int, churn int\")\nmodel = Pipeline(stages=[VectorAssembler(inputCols=[\"tenure\",\"tickets\"], outputCol=\"features\"), LogisticRegression(labelCol=\"churn\")]).fit(data)\nmodel.transform(data).select(\"tenure\",\"tickets\",\"churn\",\"prediction\").distinct().show()", "output": "+------+-------+-----+----------+\n|tenure|tickets|churn|prediction|\n+------+-------+-----+----------+\n|     1|     20|    1|       1.0|\n|     2|     15|    1|       1.0|\n|    40|      0|    0|       0.0|\n|    30|      1|    0|       0.0|\n+------+-------+-----+----------+" }
+  ] },
+  { "name": "Function Reference: pyspark.sql.functions", "desc": "Every public function in PySpark 4.3.0. Entries with output were run; the rest are usage notes.", "children": [
+    { "name": "Sample DataFrame", "desc": "Run this first: the examples below use these DataFrames.", "code": "from pyspark.sql import functions as F, Window\n\ndf = spark.createDataFrame([\n  (1, \"Asha\",  \"IT\", 90000, 5000, 2.5,   \"2024-03-15\", \"2024-03-15 10:30:45\", [1,2,3],    [3,4]),\n  (2, \"Bilal\", \"HR\", 60000, None, -7.25, \"2023-11-02\", \"2023-11-02 08:05:00\", [4,None,4], [4]),\n  (3, \"Chen\",  \"IT\", 75000, 3000, 0.5,   \"2022-06-30\", \"2022-06-30 23:59:59\", [],         [1])],\n  \"id int, name string, dept string, sal int, bonus int, x double, d string, ts string, arr array<int>, arr2 array<int>\")\ndf = df.withColumns({\"d\": F.to_date(\"d\"), \"ts\": F.to_timestamp(\"ts\"),\n  \"words\": F.lit(\"a,b,c\"), \"m\": F.create_map(F.lit(\"a\"), F.lit(1), F.lit(\"b\"), F.lit(2)),\n  \"js\": F.lit('{\"user\":{\"id\":7},\"tags\":[\"a\",\"b\"]}')})\nw = Window.partitionBy(\"dept\").orderBy(F.desc(\"sal\"))" },
+    { "name": "Column basics, literals and conditionals", "children": [
+      { "name": "col", "desc": "Reference a column by name", "code": "df.select(F.col(\"name\")).show()", "output": "+-----+\n| name|\n+-----+\n| Asha|\n|Bilal|\n| Chen|\n+-----+" },
+      { "name": "column", "desc": "Alias of col", "code": "df.select(F.column(\"name\")).show()", "output": "+-----+\n| name|\n+-----+\n| Asha|\n|Bilal|\n| Chen|\n+-----+" },
+      { "name": "lit", "desc": "Constant column", "code": "df.select(F.lit(100)).show()", "output": "+---+\n|100|\n+---+\n|100|\n|100|\n|100|\n+---+" },
+      { "name": "expr", "desc": "SQL expression as a column", "code": "df.select(F.expr(\"sal * 2\")).show()", "output": "+---------+\n|(sal * 2)|\n+---------+\n|   180000|\n|   120000|\n|   150000|\n+---------+" },
+      { "name": "when", "desc": "CASE WHEN", "code": "df.select(F.when(F.col(\"sal\") > 80000, \"high\").when(F.col(\"sal\") > 60000, \"mid\").otherwise(\"low\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  high|\n|   low|\n|   mid|\n+------+" },
+      { "name": "coalesce", "desc": "First non-null value", "code": "df.select(F.coalesce(\"bonus\", F.lit(0))).show()", "output": "+------------------+\n|coalesce(bonus, 0)|\n+------------------+\n|              5000|\n|                 0|\n|              3000|\n+------------------+" },
+      { "name": "ifnull", "desc": "Replacement when null", "code": "df.select(F.ifnull(\"bonus\", F.lit(0))).show()", "output": "+----------------+\n|ifnull(bonus, 0)|\n+----------------+\n|            5000|\n|               0|\n|            3000|\n+----------------+" },
+      { "name": "nvl", "desc": "Replacement when null", "code": "df.select(F.nvl(\"bonus\", F.lit(0))).show()", "output": "+-------------+\n|nvl(bonus, 0)|\n+-------------+\n|         5000|\n|            0|\n|         3000|\n+-------------+" },
+      { "name": "nvl2", "desc": "Branch on null", "code": "df.select(F.nvl2(\"bonus\", F.lit(\"has\"), F.lit(\"none\"))).show()", "output": "+----------------------+\n|nvl2(bonus, has, none)|\n+----------------------+\n|                   has|\n|                  none|\n|                   has|\n+----------------------+" },
+      { "name": "nullif", "desc": "Null when both are equal", "code": "df.select(F.nullif(\"dept\", F.lit(\"IT\"))).show()", "output": "+----------------+\n|nullif(dept, IT)|\n+----------------+\n|            NULL|\n|              HR|\n|            NULL|\n+----------------+" },
+      { "name": "nullifzero", "desc": "Zero becomes null", "code": "df.select(F.nullifzero(F.lit(0))).show()", "output": "+-------------+\n|nullifzero(0)|\n+-------------+\n|         NULL|\n|         NULL|\n|         NULL|\n+-------------+" },
+      { "name": "zeroifnull", "desc": "Null becomes zero", "code": "df.select(F.zeroifnull(\"bonus\")).show()", "output": "+-----------------+\n|zeroifnull(bonus)|\n+-----------------+\n|             5000|\n|                0|\n|             3000|\n+-----------------+" },
+      { "name": "nanvl", "desc": "Replacement for NaN", "code": "df.select(F.nanvl(F.lit(float(\"nan\")), F.lit(1.0))).show()", "output": "+---------------+\n|nanvl(NaN, 1.0)|\n+---------------+\n|            1.0|\n|            1.0|\n|            1.0|\n+---------------+" },
+      { "name": "isnull", "desc": "True if null", "code": "df.select(F.isnull(\"bonus\")).show()", "output": "+---------------+\n|(bonus IS NULL)|\n+---------------+\n|          false|\n|           true|\n|          false|\n+---------------+" },
+      { "name": "isnotnull", "desc": "True if not null", "code": "df.select(F.isnotnull(\"bonus\")).show()", "output": "+-------------------+\n|(bonus IS NOT NULL)|\n+-------------------+\n|               true|\n|              false|\n|               true|\n+-------------------+" },
+      { "name": "isnan", "desc": "True if NaN", "code": "df.select(F.isnan(\"x\")).show()", "output": "+--------+\n|isnan(x)|\n+--------+\n|   false|\n|   false|\n|   false|\n+--------+" },
+      { "name": "equal_null", "desc": "Null-safe equality", "code": "df.select(F.equal_null(\"bonus\", F.lit(None))).show()", "output": "+-----------------------+\n|equal_null(bonus, NULL)|\n+-----------------------+\n|                  false|\n|                   true|\n|                  false|\n+-----------------------+" },
+      { "name": "greatest", "desc": "Largest in the row, ignores nulls", "code": "df.select(F.greatest(\"sal\", \"bonus\")).show()", "output": "+--------------------+\n|greatest(sal, bonus)|\n+--------------------+\n|               90000|\n|               60000|\n|               75000|\n+--------------------+" },
+      { "name": "least", "desc": "Smallest in the row, ignores nulls", "code": "df.select(F.least(\"sal\", \"bonus\")).show()", "output": "+-----------------+\n|least(sal, bonus)|\n+-----------------+\n|             5000|\n|            60000|\n|             3000|\n+-----------------+" },
+      { "name": "call_function", "desc": "Call a SQL function by name", "code": "df.select(F.call_function(\"upper\", F.col(\"name\"))).show()", "output": "+-----------+\n|upper(name)|\n+-----------+\n|       ASHA|\n|      BILAL|\n|       CHEN|\n+-----------+" },
+      { "name": "call_udf", "desc": "Call a registered function by name", "code": "df.select(F.call_udf(\"lower\", F.col(\"name\"))).show()", "output": "+-----------+\n|lower(name)|\n+-----------+\n|       asha|\n|      bilal|\n|       chen|\n+-----------+" },
+      { "name": "typeof", "desc": "Data type name", "code": "df.select(F.typeof(\"sal\")).show()", "output": "+-----------+\n|typeof(sal)|\n+-----------+\n|        int|\n|        int|\n|        int|\n+-----------+" },
+      { "name": "assert_true", "desc": "Fails the query if false", "code": "df.select(F.assert_true(F.col(\"sal\") > 0).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "raise_error", "desc": "Throw a custom error", "code": "df.select(F.when(F.col(\"sal\") < 0, F.raise_error(\"negative\")).otherwise(\"ok\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|    ok|\n|    ok|\n|    ok|\n+------+" },
+      { "name": "broadcast", "desc": "Marks a DataFrame for broadcast join", "code": "join hint: df.join(broadcast(small), 'key')" }
+    ] },
+    { "name": "Sorting", "children": [
+      { "name": "asc", "desc": "Ascending sort key", "code": "df.select(\"name\",\"bonus\").orderBy(F.asc(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n|Bilal| NULL|\n| Chen| 3000|\n| Asha| 5000|\n+-----+-----+" },
+      { "name": "desc", "desc": "Descending sort key", "code": "df.select(\"name\",\"bonus\").orderBy(F.desc(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n| Chen| 3000|\n|Bilal| NULL|\n+-----+-----+" },
+      { "name": "asc_nulls_first", "desc": "Ascending, nulls first", "code": "df.select(\"name\",\"bonus\").orderBy(F.asc_nulls_first(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n|Bilal| NULL|\n| Chen| 3000|\n| Asha| 5000|\n+-----+-----+" },
+      { "name": "asc_nulls_last", "desc": "Ascending, nulls last", "code": "df.select(\"name\",\"bonus\").orderBy(F.asc_nulls_last(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Chen| 3000|\n| Asha| 5000|\n|Bilal| NULL|\n+-----+-----+" },
+      { "name": "desc_nulls_first", "desc": "Descending, nulls first", "code": "df.select(\"name\",\"bonus\").orderBy(F.desc_nulls_first(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n|Bilal| NULL|\n| Asha| 5000|\n| Chen| 3000|\n+-----+-----+" },
+      { "name": "desc_nulls_last", "desc": "Descending, nulls last", "code": "df.select(\"name\",\"bonus\").orderBy(F.desc_nulls_last(\"bonus\")).show()", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n| Chen| 3000|\n|Bilal| NULL|\n+-----+-----+" }
+    ] },
+    { "name": "String", "children": [
+      { "name": "upper", "desc": "Upper case", "code": "df.select(F.upper(\"name\")).show()", "output": "+-----------+\n|upper(name)|\n+-----------+\n|       ASHA|\n|      BILAL|\n|       CHEN|\n+-----------+" },
+      { "name": "ucase", "desc": "Alias of upper", "code": "df.select(F.ucase(\"name\")).show()", "output": "+-----------+\n|ucase(name)|\n+-----------+\n|       ASHA|\n|      BILAL|\n|       CHEN|\n+-----------+" },
+      { "name": "lower", "desc": "Lower case", "code": "df.select(F.lower(\"name\")).show()", "output": "+-----------+\n|lower(name)|\n+-----------+\n|       asha|\n|      bilal|\n|       chen|\n+-----------+" },
+      { "name": "lcase", "desc": "Alias of lower", "code": "df.select(F.lcase(\"name\")).show()", "output": "+-----------+\n|lcase(name)|\n+-----------+\n|       asha|\n|      bilal|\n|       chen|\n+-----------+" },
+      { "name": "initcap", "desc": "Capitalise each word", "code": "df.select(F.initcap(F.lit(\"hello spark sql\"))).show()", "output": "+------------------------+\n|initcap(hello spark sql)|\n+------------------------+\n|         Hello Spark Sql|\n|         Hello Spark Sql|\n|         Hello Spark Sql|\n+------------------------+" },
+      { "name": "length", "desc": "Character count", "code": "df.select(F.length(\"name\")).show()", "output": "+------------+\n|length(name)|\n+------------+\n|           4|\n|           5|\n|           4|\n+------------+" },
+      { "name": "char_length", "desc": "Character count", "code": "df.select(F.char_length(\"name\")).show()", "output": "+-----------------+\n|char_length(name)|\n+-----------------+\n|                4|\n|                5|\n|                4|\n+-----------------+" },
+      { "name": "character_length", "desc": "Character count", "code": "df.select(F.character_length(\"name\")).show()", "output": "+----------------------+\n|character_length(name)|\n+----------------------+\n|                     4|\n|                     5|\n|                     4|\n+----------------------+" },
+      { "name": "octet_length", "desc": "Byte count", "code": "df.select(F.octet_length(F.lit(\"é\"))).show()", "output": "+---------------+\n|octet_length(é)|\n+---------------+\n|              2|\n|              2|\n|              2|\n+---------------+" },
+      { "name": "bit_length", "desc": "Bit count", "code": "df.select(F.bit_length(\"dept\")).show()", "output": "+----------------+\n|bit_length(dept)|\n+----------------+\n|              16|\n|              16|\n|              16|\n+----------------+" },
+      { "name": "concat", "desc": "Join strings, null if any is null", "code": "df.select(F.concat(\"name\", F.lit(\"-\"), \"dept\")).show()", "output": "+---------------------+\n|concat(name, -, dept)|\n+---------------------+\n|              Asha-IT|\n|             Bilal-HR|\n|              Chen-IT|\n+---------------------+" },
+      { "name": "concat_ws", "desc": "Join with separator, skips nulls", "code": "df.select(F.concat_ws(\"|\", \"name\", \"dept\", \"bonus\").alias(\"result\")).show()", "output": "+------------+\n|      result|\n+------------+\n|Asha|IT|5000|\n|    Bilal|HR|\n|Chen|IT|3000|\n+------------+" },
+      { "name": "substring", "desc": "Substring, 1-based", "code": "df.select(F.substring(\"name\", 1, 3)).show()", "output": "+---------------------+\n|substring(name, 1, 3)|\n+---------------------+\n|                  Ash|\n|                  Bil|\n|                  Che|\n+---------------------+" },
+      { "name": "substr", "desc": "Substring", "code": "df.select(F.substr(\"name\", F.lit(1), F.lit(3))).show()", "output": "+------------------+\n|substr(name, 1, 3)|\n+------------------+\n|               Ash|\n|               Bil|\n|               Che|\n+------------------+" },
+      { "name": "left", "desc": "Leftmost characters", "code": "df.select(F.left(\"name\", F.lit(2))).show()", "output": "+-------------+\n|left(name, 2)|\n+-------------+\n|           As|\n|           Bi|\n|           Ch|\n+-------------+" },
+      { "name": "right", "desc": "Rightmost characters", "code": "df.select(F.right(\"name\", F.lit(2))).show()", "output": "+--------------+\n|right(name, 2)|\n+--------------+\n|            ha|\n|            al|\n|            en|\n+--------------+" },
+      { "name": "substring_index", "desc": "Part before the Nth delimiter", "code": "df.select(F.substring_index(F.lit(\"a.b.c\"), \".\", 2)).show()", "output": "+----------------------------+\n|substring_index(a.b.c, ., 2)|\n+----------------------------+\n|                         a.b|\n|                         a.b|\n|                         a.b|\n+----------------------------+" },
+      { "name": "split", "desc": "String to array", "code": "df.select(F.split(\"words\", \",\")).show()", "output": "+-------------------+\n|split(words, ,, -1)|\n+-------------------+\n|          [a, b, c]|\n|          [a, b, c]|\n|          [a, b, c]|\n+-------------------+" },
+      { "name": "split_part", "desc": "Nth part", "code": "df.select(F.split_part(\"words\", F.lit(\",\"), F.lit(2))).show()", "output": "+-----------------------+\n|split_part(words, ,, 2)|\n+-----------------------+\n|                      b|\n|                      b|\n|                      b|\n+-----------------------+" },
+      { "name": "trim", "desc": "Trim both ends", "code": "df.select(F.trim(F.lit(\"  hi  \"))).show()", "output": "+------------+\n|trim(  hi  )|\n+------------+\n|          hi|\n|          hi|\n|          hi|\n+------------+" },
+      { "name": "ltrim", "desc": "Trim left", "code": "df.select(F.ltrim(F.lit(\"  hi  \"))).show()", "output": "+-------------+\n|ltrim(  hi  )|\n+-------------+\n|         hi  |\n|         hi  |\n|         hi  |\n+-------------+" },
+      { "name": "rtrim", "desc": "Trim right", "code": "df.select(F.rtrim(F.lit(\"  hi  \"))).show()", "output": "+-------------+\n|rtrim(  hi  )|\n+-------------+\n|           hi|\n|           hi|\n|           hi|\n+-------------+" },
+      { "name": "btrim", "desc": "Trim given characters", "code": "df.select(F.btrim(F.lit(\"xxhixx\"), F.lit(\"x\"))).show()", "output": "+----------------+\n|btrim(xxhixx, x)|\n+----------------+\n|              hi|\n|              hi|\n|              hi|\n+----------------+" },
+      { "name": "lpad", "desc": "Pad left", "code": "df.select(F.lpad(\"id\", 5, \"0\")).show()", "output": "+--------------+\n|lpad(id, 5, 0)|\n+--------------+\n|         00001|\n|         00002|\n|         00003|\n+--------------+" },
+      { "name": "rpad", "desc": "Pad right", "code": "df.select(F.rpad(\"dept\", 6, \".\")).show()", "output": "+----------------+\n|rpad(dept, 6, .)|\n+----------------+\n|          IT....|\n|          HR....|\n|          IT....|\n+----------------+" },
+      { "name": "repeat", "desc": "Repeat string", "code": "df.select(F.repeat(\"dept\", 2)).show()", "output": "+---------------+\n|repeat(dept, 2)|\n+---------------+\n|           ITIT|\n|           HRHR|\n|           ITIT|\n+---------------+" },
+      { "name": "reverse", "desc": "Reverse string or array", "code": "df.select(F.reverse(\"name\")).show()", "output": "+-------------+\n|reverse(name)|\n+-------------+\n|         ahsA|\n|        laliB|\n|         nehC|\n+-------------+" },
+      { "name": "instr", "desc": "Position of substring, 1-based", "code": "df.select(F.instr(\"name\", \"a\")).show()", "output": "+--------------+\n|instr(name, a)|\n+--------------+\n|             4|\n|             4|\n|             0|\n+--------------+" },
+      { "name": "locate", "desc": "Position starting from an offset", "code": "df.select(F.locate(\"a\", \"name\", 2)).show()", "output": "+------------------+\n|locate(a, name, 2)|\n+------------------+\n|                 4|\n|                 4|\n|                 0|\n+------------------+" },
+      { "name": "position", "desc": "Position of substring", "code": "df.select(F.position(F.lit(\"a\"), \"name\")).show()", "output": "+--------------------+\n|position(a, name, 1)|\n+--------------------+\n|                   4|\n|                   4|\n|                   0|\n+--------------------+" },
+      { "name": "find_in_set", "desc": "Index in a comma list", "code": "df.select(F.find_in_set(F.lit(\"b\"), \"words\")).show()", "output": "+---------------------+\n|find_in_set(b, words)|\n+---------------------+\n|                    2|\n|                    2|\n|                    2|\n+---------------------+" },
+      { "name": "contains", "desc": "Substring test", "code": "df.select(F.contains(\"name\", F.lit(\"sh\"))).show()", "output": "+------------------+\n|contains(name, sh)|\n+------------------+\n|              true|\n|             false|\n|             false|\n+------------------+" },
+      { "name": "startswith", "desc": "Prefix test", "code": "df.select(F.startswith(\"name\", F.lit(\"A\"))).show()", "output": "+-------------------+\n|startswith(name, A)|\n+-------------------+\n|               true|\n|              false|\n|              false|\n+-------------------+" },
+      { "name": "endswith", "desc": "Suffix test", "code": "df.select(F.endswith(\"name\", F.lit(\"a\"))).show()", "output": "+-----------------+\n|endswith(name, a)|\n+-----------------+\n|             true|\n|            false|\n|            false|\n+-----------------+" },
+      { "name": "like", "desc": "SQL pattern", "code": "df.select(F.like(\"name\", F.lit(\"A%\"))).show()", "output": "+------------+\n|name LIKE A%|\n+------------+\n|        true|\n|       false|\n|       false|\n+------------+" },
+      { "name": "ilike", "desc": "Case-insensitive pattern", "code": "df.select(F.ilike(\"name\", F.lit(\"a%\"))).show()", "output": "+---------------+\n|ilike(name, a%)|\n+---------------+\n|           true|\n|          false|\n|          false|\n+---------------+" },
+      { "name": "replace", "desc": "Replace literal text", "code": "df.select(F.replace(\"words\", F.lit(\",\"), F.lit(\";\"))).show()", "output": "+--------------------+\n|replace(words, ,, ;)|\n+--------------------+\n|               a;b;c|\n|               a;b;c|\n|               a;b;c|\n+--------------------+" },
+      { "name": "overlay", "desc": "Overwrite part of a string", "code": "df.select(F.overlay(\"name\", F.lit(\"**\"), 2)).show()", "output": "+------------------------+\n|overlay(name, **, 2, -1)|\n+------------------------+\n|                    A**a|\n|                   B**al|\n|                    C**n|\n+------------------------+" },
+      { "name": "translate", "desc": "Character-by-character mapping", "code": "df.select(F.translate(\"words\", \"abc\", \"123\")).show()", "output": "+--------------------------+\n|translate(words, abc, 123)|\n+--------------------------+\n|                     1,2,3|\n|                     1,2,3|\n|                     1,2,3|\n+--------------------------+" },
+      { "name": "ascii", "desc": "Code of first character", "code": "df.select(F.ascii(\"name\")).show()", "output": "+-----------+\n|ascii(name)|\n+-----------+\n|         65|\n|         66|\n|         67|\n+-----------+" },
+      { "name": "char", "desc": "Character from code", "code": "df.select(F.char(F.lit(65))).show()", "output": "+--------+\n|char(65)|\n+--------+\n|       A|\n|       A|\n|       A|\n+--------+" },
+      { "name": "format_number", "desc": "Number with separators", "code": "df.select(F.format_number(\"x\", 1)).show()", "output": "+-------------------+\n|format_number(x, 1)|\n+-------------------+\n|                2.5|\n|               -7.2|\n|                0.5|\n+-------------------+" },
+      { "name": "format_string", "desc": "printf-style format", "code": "df.select(F.format_string(\"%s earns %d\", \"name\", \"sal\").alias(\"result\")).show()", "output": "+-----------------+\n|           result|\n+-----------------+\n| Asha earns 90000|\n|Bilal earns 60000|\n| Chen earns 75000|\n+-----------------+" },
+      { "name": "printf", "desc": "printf-style format", "code": "df.select(F.printf(F.lit(\"%s-%d\"), \"name\", \"id\")).show()", "output": "+-----------------------+\n|printf(%s-%d, name, id)|\n+-----------------------+\n|                 Asha-1|\n|                Bilal-2|\n|                 Chen-3|\n+-----------------------+" },
+      { "name": "soundex", "desc": "Phonetic code", "code": "df.select(F.soundex(\"name\")).show()", "output": "+-------------+\n|soundex(name)|\n+-------------+\n|         A200|\n|         B440|\n|         C500|\n+-------------+" },
+      { "name": "levenshtein", "desc": "Edit distance", "code": "df.select(F.levenshtein(F.lit(\"kitten\"), F.lit(\"sitting\"))).show()", "output": "+----------------------------+\n|levenshtein(kitten, sitting)|\n+----------------------------+\n|                           3|\n|                           3|\n|                           3|\n+----------------------------+" },
+      { "name": "jaro_winkler_similarity", "desc": "Fuzzy similarity 0..1", "code": "df.select(F.jaro_winkler_similarity(F.lit(\"martha\"), F.lit(\"marhta\")).alias(\"result\")).show()", "output": "+------------------+\n|            result|\n+------------------+\n|0.9611111111111111|\n|0.9611111111111111|\n|0.9611111111111111|\n+------------------+" },
+      { "name": "sentences", "desc": "Split into sentences and words", "code": "df.select(F.sentences(F.lit(\"Hi there. Bye now.\")).alias(\"result\")).show()", "output": "+-------------------------+\n|                   result|\n+-------------------------+\n|[[Hi, there], [Bye, now]]|\n|[[Hi, there], [Bye, now]]|\n|[[Hi, there], [Bye, now]]|\n+-------------------------+" },
+      { "name": "quote", "desc": "Quote as SQL literal", "code": "df.select(F.quote(\"name\")).show()", "output": "+-----------+\n|quote(name)|\n+-----------+\n|     'Asha'|\n|    'Bilal'|\n|     'Chen'|\n+-----------+" },
+      { "name": "mask", "desc": "Mask sensitive text", "code": "df.select(F.mask(F.lit(\"AbCd-1234\"))).show()", "output": "+------------------------------+\n|mask(AbCd-1234, X, x, n, NULL)|\n+------------------------------+\n|                     XxXx-nnnn|\n|                     XxXx-nnnn|\n|                     XxXx-nnnn|\n+------------------------------+" },
+      { "name": "elt", "desc": "Nth argument", "code": "df.select(F.elt(F.lit(2), F.lit(\"a\"), F.lit(\"b\"))).show()", "output": "+------------+\n|elt(2, a, b)|\n+------------+\n|           b|\n|           b|\n|           b|\n+------------+" },
+      { "name": "collate", "desc": "Apply a collation", "code": "df.select(F.collate(\"name\", \"UTF8_LCASE\") == F.lit(\"asha\").alias(\"result\")).show()", "output": "+--------------------------------------------+\n|(collate(name, UTF8_LCASE) = asha AS result)|\n+--------------------------------------------+\n|                                        true|\n|                                       false|\n|                                       false|\n+--------------------------------------------+" },
+      { "name": "collation", "desc": "Collation name", "code": "df.select(F.collation(\"name\")).show()", "output": "+--------------------------+\n|           collation(name)|\n+--------------------------+\n|SYSTEM.BUILTIN.UTF8_BINARY|\n|SYSTEM.BUILTIN.UTF8_BINARY|\n|SYSTEM.BUILTIN.UTF8_BINARY|\n+--------------------------+" },
+      { "name": "randstr", "desc": "Random string with seed", "code": "df.select(F.randstr(F.lit(6), F.lit(1))).show()", "output": "+-------------+\n|randstr(6, 1)|\n+-------------+\n|       fYxVfA|\n|       sWMRm7|\n|       diP87h|\n+-------------+" }
+    ] },
+    { "name": "Regular expressions", "children": [
+      { "name": "regexp_extract", "desc": "Capture group", "code": "df.select(F.regexp_extract(F.lit(\"order-1234\"), r\"(\\d+)\", 1).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  1234|\n|  1234|\n|  1234|\n+------+" },
+      { "name": "regexp_extract_all", "desc": "All matches", "code": "df.select(F.regexp_extract_all(F.lit(\"a1b22c333\"), F.lit(r\"(\\d+)\")).alias(\"result\")).show()", "output": "+------------+\n|      result|\n+------------+\n|[1, 22, 333]|\n|[1, 22, 333]|\n|[1, 22, 333]|\n+------------+" },
+      { "name": "regexp_replace", "desc": "Replace by pattern", "code": "df.select(F.regexp_replace(\"words\", \"[,]\", \" \").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n| a b c|\n| a b c|\n| a b c|\n+------+" },
+      { "name": "regexp_substr", "desc": "First match", "code": "df.select(F.regexp_substr(F.lit(\"id=42;\"), F.lit(r\"\\d+\"))).show()", "output": "+--------------------------+\n|regexp_substr(id=42;, \\d+)|\n+--------------------------+\n|                        42|\n|                        42|\n|                        42|\n+--------------------------+" },
+      { "name": "regexp_instr", "desc": "Position of first match", "code": "df.select(F.regexp_instr(F.lit(\"abc123\"), F.lit(r\"\\d\"))).show()", "output": "+---------------------------+\n|regexp_instr(abc123, \\d, 0)|\n+---------------------------+\n|                          4|\n|                          4|\n|                          4|\n+---------------------------+" },
+      { "name": "regexp_count", "desc": "Count matches", "code": "df.select(F.regexp_count(F.lit(\"banana\"), F.lit(\"a\"))).show()", "output": "+-----------------------+\n|regexp_count(banana, a)|\n+-----------------------+\n|                      3|\n|                      3|\n|                      3|\n+-----------------------+" },
+      { "name": "regexp_like", "desc": "Regex test", "code": "df.select(F.regexp_like(\"name\", F.lit(\"^A\"))).show()", "output": "+---------------------+\n|REGEXP_LIKE(name, ^A)|\n+---------------------+\n|                 true|\n|                false|\n|                false|\n+---------------------+" },
+      { "name": "regexp", "desc": "Regex test", "code": "df.select(F.regexp(\"name\", F.lit(\"^A\"))).show()", "output": "+----------------+\n|REGEXP(name, ^A)|\n+----------------+\n|            true|\n|           false|\n|           false|\n+----------------+" },
+      { "name": "rlike", "desc": "Regex test", "code": "df.select(F.rlike(\"name\", F.lit(\"a$\"))).show()", "output": "+---------------+\n|RLIKE(name, a$)|\n+---------------+\n|           true|\n|          false|\n|          false|\n+---------------+" }
+    ] },
+    { "name": "Math", "children": [
+      { "name": "abs", "desc": "Absolute value", "code": "df.select(F.abs(\"x\")).show()", "output": "+------+\n|abs(x)|\n+------+\n|   2.5|\n|  7.25|\n|   0.5|\n+------+" },
+      { "name": "negative", "desc": "Negate", "code": "df.select(F.negative(\"x\")).show()", "output": "+-----------+\n|negative(x)|\n+-----------+\n|       -2.5|\n|       7.25|\n|       -0.5|\n+-----------+" },
+      { "name": "negate", "desc": "Negate", "code": "df.select(F.negate(\"x\")).show()", "output": "+-----------+\n|negative(x)|\n+-----------+\n|       -2.5|\n|       7.25|\n|       -0.5|\n+-----------+" },
+      { "name": "positive", "desc": "Unchanged value", "code": "df.select(F.positive(\"x\")).show()", "output": "+-----+\n|(+ x)|\n+-----+\n|  2.5|\n|-7.25|\n|  0.5|\n+-----+" },
+      { "name": "sign", "desc": "-1, 0 or 1", "code": "df.select(F.sign(\"x\")).show()", "output": "+-------+\n|sign(x)|\n+-------+\n|    1.0|\n|   -1.0|\n|    1.0|\n+-------+" },
+      { "name": "signum", "desc": "-1, 0 or 1", "code": "df.select(F.signum(\"x\")).show()", "output": "+---------+\n|SIGNUM(x)|\n+---------+\n|      1.0|\n|     -1.0|\n|      1.0|\n+---------+" },
+      { "name": "round", "desc": "Round half up", "code": "df.select(F.round(\"x\", 1)).show()", "output": "+-----------+\n|round(x, 1)|\n+-----------+\n|        2.5|\n|       -7.3|\n|        0.5|\n+-----------+" },
+      { "name": "bround", "desc": "Banker's rounding (half even)", "code": "df.select(F.bround(F.lit(2.5), 0)).show()", "output": "+--------------+\n|bround(2.5, 0)|\n+--------------+\n|           2.0|\n|           2.0|\n|           2.0|\n+--------------+" },
+      { "name": "ceil", "desc": "Round up", "code": "df.select(F.ceil(\"x\")).show()", "output": "+-------+\n|CEIL(x)|\n+-------+\n|      3|\n|     -7|\n|      1|\n+-------+" },
+      { "name": "ceiling", "desc": "Round up", "code": "df.select(F.ceiling(\"x\")).show()", "output": "+----------+\n|ceiling(x)|\n+----------+\n|         3|\n|        -7|\n|         1|\n+----------+" },
+      { "name": "floor", "desc": "Round down", "code": "df.select(F.floor(\"x\")).show()", "output": "+--------+\n|FLOOR(x)|\n+--------+\n|       2|\n|      -8|\n|       0|\n+--------+" },
+      { "name": "rint", "desc": "Nearest integer as double", "code": "df.select(F.rint(\"x\")).show()", "output": "+-------+\n|rint(x)|\n+-------+\n|    2.0|\n|   -7.0|\n|    0.0|\n+-------+" },
+      { "name": "sqrt", "desc": "Square root", "code": "df.select(F.sqrt(\"sal\")).show()", "output": "+------------------+\n|         SQRT(sal)|\n+------------------+\n|             300.0|\n|244.94897427831782|\n| 273.8612787525831|\n+------------------+" },
+      { "name": "cbrt", "desc": "Cube root", "code": "df.select(F.cbrt(F.lit(27))).show()", "output": "+--------+\n|CBRT(27)|\n+--------+\n|     3.0|\n|     3.0|\n|     3.0|\n+--------+" },
+      { "name": "pow", "desc": "Power", "code": "df.select(F.pow(F.lit(2), F.lit(10))).show()", "output": "+------------+\n|POWER(2, 10)|\n+------------+\n|      1024.0|\n|      1024.0|\n|      1024.0|\n+------------+" },
+      { "name": "power", "desc": "Power", "code": "df.select(F.power(F.lit(2), F.lit(3))).show()", "output": "+-----------+\n|POWER(2, 3)|\n+-----------+\n|        8.0|\n|        8.0|\n|        8.0|\n+-----------+" },
+      { "name": "exp", "desc": "e^x", "code": "df.select(F.exp(F.lit(1))).show()", "output": "+------------------+\n|            EXP(1)|\n+------------------+\n|2.7182818284590455|\n|2.7182818284590455|\n|2.7182818284590455|\n+------------------+" },
+      { "name": "expm1", "desc": "e^x - 1", "code": "df.select(F.expm1(F.lit(0.001))).show()", "output": "+---------------------+\n|         EXPM1(0.001)|\n+---------------------+\n|0.0010005001667083417|\n|0.0010005001667083417|\n|0.0010005001667083417|\n+---------------------+" },
+      { "name": "ln", "desc": "Natural log", "code": "df.select(F.ln(F.lit(10))).show()", "output": "+-----------------+\n|           ln(10)|\n+-----------------+\n|2.302585092994046|\n|2.302585092994046|\n|2.302585092994046|\n+-----------------+" },
+      { "name": "log", "desc": "Log with base", "code": "df.select(F.log(2.0, F.lit(8))).show()", "output": "+-----------+\n|LOG(2.0, 8)|\n+-----------+\n|        3.0|\n|        3.0|\n|        3.0|\n+-----------+" },
+      { "name": "log10", "desc": "Base-10 log", "code": "df.select(F.log10(F.lit(1000))).show()", "output": "+-----------+\n|LOG10(1000)|\n+-----------+\n|        3.0|\n|        3.0|\n|        3.0|\n+-----------+" },
+      { "name": "log2", "desc": "Base-2 log", "code": "df.select(F.log2(F.lit(8))).show()", "output": "+-------+\n|LOG2(8)|\n+-------+\n|    3.0|\n|    3.0|\n|    3.0|\n+-------+" },
+      { "name": "log1p", "desc": "ln(1+x)", "code": "df.select(F.log1p(F.lit(0.001))).show()", "output": "+--------------------+\n|        LOG1P(0.001)|\n+--------------------+\n|9.995003330835331E-4|\n|9.995003330835331E-4|\n|9.995003330835331E-4|\n+--------------------+" },
+      { "name": "factorial", "desc": "Factorial", "code": "df.select(F.factorial(F.lit(5))).show()", "output": "+------------+\n|factorial(5)|\n+------------+\n|         120|\n|         120|\n|         120|\n+------------+" },
+      { "name": "pmod", "desc": "Positive modulus", "code": "df.select(F.pmod(F.lit(-7), F.lit(3))).show()", "output": "+-----------+\n|pmod(-7, 3)|\n+-----------+\n|          2|\n|          2|\n|          2|\n+-----------+" },
+      { "name": "hypot", "desc": "Hypotenuse", "code": "df.select(F.hypot(F.lit(3), F.lit(4))).show()", "output": "+-----------+\n|HYPOT(3, 4)|\n+-----------+\n|        5.0|\n|        5.0|\n|        5.0|\n+-----------+" },
+      { "name": "e", "desc": "Euler's number", "code": "df.select(F.e()).show()", "output": "+-----------------+\n|              E()|\n+-----------------+\n|2.718281828459045|\n|2.718281828459045|\n|2.718281828459045|\n+-----------------+" },
+      { "name": "pi", "desc": "Pi", "code": "df.select(F.pi()).show()", "output": "+-----------------+\n|             PI()|\n+-----------------+\n|3.141592653589793|\n|3.141592653589793|\n|3.141592653589793|\n+-----------------+" },
+      { "name": "degrees", "desc": "Radians to degrees", "code": "df.select(F.degrees(F.pi())).show()", "output": "+-------------+\n|DEGREES(PI())|\n+-------------+\n|        180.0|\n|        180.0|\n|        180.0|\n+-------------+" },
+      { "name": "radians", "desc": "Degrees to radians", "code": "df.select(F.radians(F.lit(180))).show()", "output": "+-----------------+\n|     RADIANS(180)|\n+-----------------+\n|3.141592653589793|\n|3.141592653589793|\n|3.141592653589793|\n+-----------------+" },
+      { "name": "sin", "desc": "Sine", "code": "df.select(F.sin(F.lit(1))).show()", "output": "+------------------+\n|            SIN(1)|\n+------------------+\n|0.8414709848078965|\n|0.8414709848078965|\n|0.8414709848078965|\n+------------------+" },
+      { "name": "cos", "desc": "Cosine", "code": "df.select(F.cos(F.lit(1))).show()", "output": "+------------------+\n|            COS(1)|\n+------------------+\n|0.5403023058681398|\n|0.5403023058681398|\n|0.5403023058681398|\n+------------------+" },
+      { "name": "tan", "desc": "Tangent", "code": "df.select(F.tan(F.lit(1))).show()", "output": "+------------------+\n|            TAN(1)|\n+------------------+\n|1.5574077246549023|\n|1.5574077246549023|\n|1.5574077246549023|\n+------------------+" },
+      { "name": "cot", "desc": "Cotangent", "code": "df.select(F.cot(F.lit(1))).show()", "output": "+------------------+\n|            COT(1)|\n+------------------+\n|0.6420926159343306|\n|0.6420926159343306|\n|0.6420926159343306|\n+------------------+" },
+      { "name": "sec", "desc": "Secant", "code": "df.select(F.sec(F.lit(1))).show()", "output": "+------------------+\n|            SEC(1)|\n+------------------+\n|1.8508157176809255|\n|1.8508157176809255|\n|1.8508157176809255|\n+------------------+" },
+      { "name": "csc", "desc": "Cosecant", "code": "df.select(F.csc(F.lit(1))).show()", "output": "+------------------+\n|            CSC(1)|\n+------------------+\n|1.1883951057781212|\n|1.1883951057781212|\n|1.1883951057781212|\n+------------------+" },
+      { "name": "asin", "desc": "Inverse sine", "code": "df.select(F.asin(F.lit(0.5))).show()", "output": "+------------------+\n|         ASIN(0.5)|\n+------------------+\n|0.5235987755982989|\n|0.5235987755982989|\n|0.5235987755982989|\n+------------------+" },
+      { "name": "acos", "desc": "Inverse cosine", "code": "df.select(F.acos(F.lit(0.5))).show()", "output": "+------------------+\n|         ACOS(0.5)|\n+------------------+\n|1.0471975511965979|\n|1.0471975511965979|\n|1.0471975511965979|\n+------------------+" },
+      { "name": "atan", "desc": "Inverse tangent", "code": "df.select(F.atan(F.lit(1))).show()", "output": "+------------------+\n|           ATAN(1)|\n+------------------+\n|0.7853981633974483|\n|0.7853981633974483|\n|0.7853981633974483|\n+------------------+" },
+      { "name": "atan2", "desc": "Angle from coordinates", "code": "df.select(F.atan2(F.lit(1), F.lit(1))).show()", "output": "+------------------+\n|       ATAN2(1, 1)|\n+------------------+\n|0.7853981633974483|\n|0.7853981633974483|\n|0.7853981633974483|\n+------------------+" },
+      { "name": "sinh", "desc": "Hyperbolic sine", "code": "df.select(F.sinh(F.lit(1))).show()", "output": "+------------------+\n|           SINH(1)|\n+------------------+\n|1.1752011936438014|\n|1.1752011936438014|\n|1.1752011936438014|\n+------------------+" },
+      { "name": "cosh", "desc": "Hyperbolic cosine", "code": "df.select(F.cosh(F.lit(1))).show()", "output": "+-----------------+\n|          COSH(1)|\n+-----------------+\n|1.543080634815244|\n|1.543080634815244|\n|1.543080634815244|\n+-----------------+" },
+      { "name": "tanh", "desc": "Hyperbolic tangent", "code": "df.select(F.tanh(F.lit(1))).show()", "output": "+------------------+\n|           TANH(1)|\n+------------------+\n|0.7615941559557649|\n|0.7615941559557649|\n|0.7615941559557649|\n+------------------+" },
+      { "name": "asinh", "desc": "Inverse hyperbolic sine", "code": "df.select(F.asinh(F.lit(1))).show()", "output": "+-----------------+\n|         ASINH(1)|\n+-----------------+\n|0.881373587019543|\n|0.881373587019543|\n|0.881373587019543|\n+-----------------+" },
+      { "name": "acosh", "desc": "Inverse hyperbolic cosine", "code": "df.select(F.acosh(F.lit(2))).show()", "output": "+------------------+\n|          ACOSH(2)|\n+------------------+\n|1.3169578969248166|\n|1.3169578969248166|\n|1.3169578969248166|\n+------------------+" },
+      { "name": "atanh", "desc": "Inverse hyperbolic tangent", "code": "df.select(F.atanh(F.lit(0.5))).show()", "output": "+------------------+\n|        ATANH(0.5)|\n+------------------+\n|0.5493061443340548|\n|0.5493061443340548|\n|0.5493061443340548|\n+------------------+" },
+      { "name": "width_bucket", "desc": "Histogram bucket number", "code": "df.select(F.width_bucket(\"sal\", F.lit(0), F.lit(100000), F.lit(5)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     5|\n|     4|\n|     4|\n+------+" },
+      { "name": "rand", "desc": "Uniform random 0..1", "code": "df.select(F.rand(42)).show()", "output": "+------------------+\n|          rand(42)|\n+------------------+\n| 0.619189370225301|\n|0.8017532427858894|\n|0.6565552949992319|\n+------------------+" },
+      { "name": "randn", "desc": "Normal random", "code": "df.select(F.randn(42)).show()", "output": "+------------------+\n|         randn(42)|\n+------------------+\n| 2.384479054241165|\n|1.1027054481455365|\n|0.5721044623675455|\n+------------------+" },
+      { "name": "uniform", "desc": "Random in range", "code": "df.select(F.uniform(F.lit(1), F.lit(10), F.lit(0))).show()", "output": "+-----------------+\n|uniform(1, 10, 0)|\n+-----------------+\n|                7|\n|                6|\n|                6|\n+-----------------+" },
+      { "name": "try_add", "desc": "Null on overflow", "code": "df.select(F.try_add(F.lit(2147483647), F.lit(1))).show()", "output": "+----------------------+\n|try_add(2147483647, 1)|\n+----------------------+\n|                  NULL|\n|                  NULL|\n|                  NULL|\n+----------------------+" },
+      { "name": "try_subtract", "desc": "Null on overflow", "code": "df.select(F.try_subtract(F.lit(5), F.lit(2))).show()", "output": "+------------------+\n|try_subtract(5, 2)|\n+------------------+\n|                 3|\n|                 3|\n|                 3|\n+------------------+" },
+      { "name": "try_multiply", "desc": "Null on overflow", "code": "df.select(F.try_multiply(F.lit(2147483647), F.lit(2))).show()", "output": "+---------------------------+\n|try_multiply(2147483647, 2)|\n+---------------------------+\n|                       NULL|\n|                       NULL|\n|                       NULL|\n+---------------------------+" },
+      { "name": "try_divide", "desc": "Null on divide by zero", "code": "df.select(F.try_divide(\"sal\", F.lit(0))).show()", "output": "+------------------+\n|try_divide(sal, 0)|\n+------------------+\n|              NULL|\n|              NULL|\n|              NULL|\n+------------------+" },
+      { "name": "try_mod", "desc": "Null on zero divisor", "code": "df.select(F.try_mod(F.lit(5), F.lit(0))).show()", "output": "+-------------+\n|try_mod(5, 0)|\n+-------------+\n|         NULL|\n|         NULL|\n|         NULL|\n+-------------+" }
+    ] },
+    { "name": "Binary, bits, encoding and hashing", "children": [
+      { "name": "shiftleft", "desc": "Left shift", "code": "df.select(F.shiftleft(F.lit(1), 4)).show()", "output": "+---------------+\n|shiftleft(1, 4)|\n+---------------+\n|             16|\n|             16|\n|             16|\n+---------------+" },
+      { "name": "shiftright", "desc": "Right shift", "code": "df.select(F.shiftright(F.lit(16), 2)).show()", "output": "+-----------------+\n|shiftright(16, 2)|\n+-----------------+\n|                4|\n|                4|\n|                4|\n+-----------------+" },
+      { "name": "shiftrightunsigned", "desc": "Unsigned right shift", "code": "df.select(F.shiftrightunsigned(F.lit(-16), 28)).show()", "output": "+---------------------------+\n|shiftrightunsigned(-16, 28)|\n+---------------------------+\n|                         15|\n|                         15|\n|                         15|\n+---------------------------+" },
+      { "name": "bitwise_not", "desc": "Bitwise NOT", "code": "df.select(F.bitwise_not(F.lit(5))).show()", "output": "+---+\n| ~5|\n+---+\n| -6|\n| -6|\n| -6|\n+---+" },
+      { "name": "bit_count", "desc": "Number of set bits", "code": "df.select(F.bit_count(F.lit(7))).show()", "output": "+------------+\n|bit_count(7)|\n+------------+\n|           3|\n|           3|\n|           3|\n+------------+" },
+      { "name": "bit_get", "desc": "Bit at position", "code": "df.select(F.bit_get(F.lit(5), F.lit(0))).show()", "output": "+-------------+\n|bit_get(5, 0)|\n+-------------+\n|            1|\n|            1|\n|            1|\n+-------------+" },
+      { "name": "getbit", "desc": "Bit at position", "code": "df.select(F.getbit(F.lit(5), F.lit(1))).show()", "output": "+------------+\n|getbit(5, 1)|\n+------------+\n|           0|\n|           0|\n|           0|\n+------------+" },
+      { "name": "bin", "desc": "Binary string", "code": "df.select(F.bin(F.lit(10))).show()", "output": "+-------+\n|bin(10)|\n+-------+\n|   1010|\n|   1010|\n|   1010|\n+-------+" },
+      { "name": "hex", "desc": "Hex string", "code": "df.select(F.hex(F.lit(255))).show()", "output": "+--------+\n|hex(255)|\n+--------+\n|      FF|\n|      FF|\n|      FF|\n+--------+" },
+      { "name": "unhex", "desc": "Hex to bytes", "code": "df.select(F.unhex(F.lit(\"41\"))).show()", "output": "+---------+\n|unhex(41)|\n+---------+\n|     [41]|\n|     [41]|\n|     [41]|\n+---------+" },
+      { "name": "conv", "desc": "Change number base", "code": "df.select(F.conv(F.lit(\"FF\"), 16, 10)).show()", "output": "+----------------+\n|conv(FF, 16, 10)|\n+----------------+\n|             255|\n|             255|\n|             255|\n+----------------+" },
+      { "name": "base64", "desc": "Encode base64", "code": "df.select(F.base64(\"name\")).show()", "output": "+------------+\n|base64(name)|\n+------------+\n|    QXNoYQ==|\n|    QmlsYWw=|\n|    Q2hlbg==|\n+------------+" },
+      { "name": "unbase64", "desc": "Decode base64", "code": "df.select(F.unbase64(F.lit(\"QXNoYQ==\"))).show()", "output": "+------------------+\n|unbase64(QXNoYQ==)|\n+------------------+\n|     [41 73 68 61]|\n|     [41 73 68 61]|\n|     [41 73 68 61]|\n+------------------+" },
+      { "name": "to_base32", "desc": "Encode base32", "code": "df.select(F.to_base32(F.lit(\"hi\").cast(\"binary\"))).show()", "output": "+-----------------------------+\n|to_base32(CAST(hi AS BINARY))|\n+-----------------------------+\n|                     NBUQ====|\n|                     NBUQ====|\n|                     NBUQ====|\n+-----------------------------+" },
+      { "name": "from_base32", "desc": "Decode base32", "code": "df.select(F.from_base32(F.lit(\"NBUQ====\"))).show()", "output": "+---------------------+\n|from_base32(NBUQ====)|\n+---------------------+\n|              [68 69]|\n|              [68 69]|\n|              [68 69]|\n+---------------------+" },
+      { "name": "encode", "desc": "String to bytes", "code": "df.select(F.encode(\"name\", \"UTF-8\")).show()", "output": "+-------------------+\n|encode(name, UTF-8)|\n+-------------------+\n|      [41 73 68 61]|\n|   [42 69 6C 61 6C]|\n|      [43 68 65 6E]|\n+-------------------+" },
+      { "name": "decode", "desc": "Bytes to string", "code": "df.select(F.decode(F.encode(\"name\", \"UTF-8\"), \"UTF-8\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  Asha|\n| Bilal|\n|  Chen|\n+------+" },
+      { "name": "md5", "desc": "MD5 hex", "code": "df.select(F.md5(\"name\")).show()", "output": "+--------------------------------+\n|                       md5(name)|\n+--------------------------------+\n|084321cf33861b2e3305ed0bdefec458|\n|de1b65f6bb26bc73eb06674a2aab5161|\n|ef6bf3fd02c2c92bf0e156d4b5b818ac|\n+--------------------------------+" },
+      { "name": "sha", "desc": "SHA-1", "code": "df.select(F.sha(\"name\")).show()", "output": "+----------------------------------------+\n|                               sha(name)|\n+----------------------------------------+\n|3df9dc426b73ca8c8604e030877a4cf6e6418b99|\n|d002e0c0a73b33fd58dad0f5ed10c9929a53e45c|\n|7cfd850f2a5bfeb89d42a09699555cc6f2383977|\n+----------------------------------------+" },
+      { "name": "sha1", "desc": "SHA-1", "code": "df.select(F.sha1(\"name\")).show()", "output": "+----------------------------------------+\n|                              sha1(name)|\n+----------------------------------------+\n|3df9dc426b73ca8c8604e030877a4cf6e6418b99|\n|d002e0c0a73b33fd58dad0f5ed10c9929a53e45c|\n|7cfd850f2a5bfeb89d42a09699555cc6f2383977|\n+----------------------------------------+" },
+      { "name": "sha2", "desc": "SHA-2 family", "code": "df.select(F.sha2(\"name\", 256)).show()", "output": "+------------------------------------------------------------+\n|                                             sha2(name, 256)|\n+------------------------------------------------------------+\n|504222d042dfe671c6c97985e60388ed4f18e6d467321a35f29e04635...|\n|dd5f1c0842882cdeeeef36705e7474e34dc4d6f8a7d58d1742053e49a...|\n|4b248d1d7982566b50eb017fdb3ded68567a8f73a6d70aafafccf96ac...|\n+------------------------------------------------------------+" },
+      { "name": "crc32", "desc": "CRC32 checksum", "code": "df.select(F.crc32(\"name\")).show()", "output": "+-----------+\n|crc32(name)|\n+-----------+\n| 3284829740|\n| 3675259244|\n| 1554080234|\n+-----------+" },
+      { "name": "hash", "desc": "Murmur3 hash", "code": "df.select(F.hash(\"id\", \"name\")).show()", "output": "+--------------+\n|hash(id, name)|\n+--------------+\n|    1698456521|\n|     538290320|\n|     455698563|\n+--------------+" },
+      { "name": "xxhash64", "desc": "64-bit hash, good for surrogate keys", "code": "df.select(F.xxhash64(\"id\")).show()", "output": "+--------------------+\n|        xxhash64(id)|\n+--------------------+\n|-6698625589789238999|\n| 8420071140774656230|\n| 6258084186791473711|\n+--------------------+" },
+      { "name": "hmac", "desc": "Keyed hash", "code": "df.select(F.base64(F.hmac(F.lit(\"key\").cast(\"binary\"), F.lit(\"msg\").cast(\"binary\"))).alias(\"result\")).show()", "output": "+--------------------------------------------+\n|                                      result|\n+--------------------------------------------+\n|LZPLwb4We8sWN6SiPL/wGnh48MUO6DOVTqUiG7G4xig=|\n|LZPLwb4We8sWN6SiPL/wGnh48MUO6DOVTqUiG7G4xig=|\n|LZPLwb4We8sWN6SiPL/wGnh48MUO6DOVTqUiG7G4xig=|\n+--------------------------------------------+" },
+      { "name": "aes_encrypt", "desc": "AES encryption", "code": "df.select(F.base64(F.aes_encrypt(F.lit(\"secret\"), F.lit(\"0000111122223333\"))).alias(\"result\")).show()", "output": "+------------------------------------------------+\n|                                          result|\n+------------------------------------------------+\n|8mAfMAcCGjTvgcvb7YJVbiqJdjJFFJRV5pDO6UxpBYSnNQ==|\n|8mAfMAcCGjTvgcvb7YJVbiqJdjJFFJRV5pDO6UxpBYSnNQ==|\n|8mAfMAcCGjTvgcvb7YJVbiqJdjJFFJRV5pDO6UxpBYSnNQ==|\n+------------------------------------------------+" },
+      { "name": "aes_decrypt", "desc": "AES decryption", "code": "df.select(F.aes_decrypt(F.aes_encrypt(F.lit(\"secret\"), F.lit(\"0000111122223333\")), F.lit(\"0000111122223333\")).cast(\"string\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|secret|\n|secret|\n|secret|\n+------+" },
+      { "name": "try_aes_decrypt", "desc": "Null on failure", "code": "df.select(F.try_aes_decrypt(F.lit(\"bad\").cast(\"binary\"), F.lit(\"0000111122223333\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "to_binary", "desc": "String to binary", "code": "df.select(F.to_binary(F.lit(\"414243\"), F.lit(\"hex\"))).show()", "output": "+----------------------+\n|to_binary(414243, hex)|\n+----------------------+\n|            [41 42 43]|\n|            [41 42 43]|\n|            [41 42 43]|\n+----------------------+" },
+      { "name": "try_to_binary", "desc": "Null on bad input", "code": "df.select(F.try_to_binary(F.lit(\"zz\"), F.lit(\"hex\"))).show()", "output": "+----------------------+\n|try_to_binary(zz, hex)|\n+----------------------+\n|                  NULL|\n|                  NULL|\n|                  NULL|\n+----------------------+" },
+      { "name": "is_valid_utf8", "desc": "UTF-8 check", "code": "df.select(F.is_valid_utf8(\"name\")).show()", "output": "+-------------------+\n|is_valid_utf8(name)|\n+-------------------+\n|               true|\n|               true|\n|               true|\n+-------------------+" },
+      { "name": "make_valid_utf8", "desc": "Repair invalid UTF-8", "code": "df.select(F.make_valid_utf8(\"name\")).show()", "output": "+---------------------+\n|make_valid_utf8(name)|\n+---------------------+\n|                 Asha|\n|                Bilal|\n|                 Chen|\n+---------------------+" },
+      { "name": "validate_utf8", "desc": "Error if invalid", "code": "df.select(F.validate_utf8(\"name\")).show()", "output": "+-------------------+\n|validate_utf8(name)|\n+-------------------+\n|               Asha|\n|              Bilal|\n|               Chen|\n+-------------------+" },
+      { "name": "try_validate_utf8", "desc": "Null if invalid", "code": "df.select(F.try_validate_utf8(\"name\")).show()", "output": "+-----------------------+\n|try_validate_utf8(name)|\n+-----------------------+\n|                   Asha|\n|                  Bilal|\n|                   Chen|\n+-----------------------+" },
+      { "name": "url_encode", "desc": "URL encode", "code": "df.select(F.url_encode(F.lit(\"a b&c\"))).show()", "output": "+-----------------+\n|url_encode(a b&c)|\n+-----------------+\n|          a+b%26c|\n|          a+b%26c|\n|          a+b%26c|\n+-----------------+" },
+      { "name": "url_decode", "desc": "URL decode", "code": "df.select(F.url_decode(F.lit(\"a+b%26c\"))).show()", "output": "+-------------------+\n|url_decode(a+b%26c)|\n+-------------------+\n|              a b&c|\n|              a b&c|\n|              a b&c|\n+-------------------+" },
+      { "name": "try_url_decode", "desc": "Null on bad input", "code": "df.select(F.try_url_decode(F.lit(\"%zz\"))).show()", "output": "+-------------------+\n|try_url_decode(%zz)|\n+-------------------+\n|               NULL|\n|               NULL|\n|               NULL|\n+-------------------+" },
+      { "name": "parse_url", "desc": "Extract URL part", "code": "df.select(F.parse_url(F.lit(\"http://x.io/p?q=1\"), F.lit(\"QUERY\"), F.lit(\"q\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     1|\n|     1|\n|     1|\n+------+" },
+      { "name": "try_parse_url", "desc": "Null on bad URL", "code": "df.select(F.try_parse_url(F.lit(\"::bad\"), F.lit(\"HOST\"))).show()", "output": "+--------------------------+\n|try_parse_url(::bad, HOST)|\n+--------------------------+\n|                      NULL|\n|                      NULL|\n|                      NULL|\n+--------------------------+" }
+    ] },
+    { "name": "Type conversion and formatting", "children": [
+      { "name": "to_char", "desc": "Format number as text", "code": "df.select(F.to_char(F.lit(1234.5), F.lit(\"9,999.00\"))).show()", "output": "+-------------------------+\n|to_char(1234.5, 9,999.00)|\n+-------------------------+\n|                 1,234.50|\n|                 1,234.50|\n|                 1,234.50|\n+-------------------------+" },
+      { "name": "to_varchar", "desc": "Format number as text", "code": "df.select(F.to_varchar(F.lit(42), F.lit(\"999\"))).show()", "output": "+----------------+\n|to_char(42, 999)|\n+----------------+\n|              42|\n|              42|\n|              42|\n+----------------+" },
+      { "name": "to_number", "desc": "Parse formatted number", "code": "df.select(F.to_number(F.lit(\"1,234\"), F.lit(\"9,999\"))).show()", "output": "+-----------------------+\n|to_number(1,234, 9,999)|\n+-----------------------+\n|                   1234|\n|                   1234|\n|                   1234|\n+-----------------------+" },
+      { "name": "try_to_number", "desc": "Null on bad input", "code": "df.select(F.try_to_number(F.lit(\"abc\"), F.lit(\"999\"))).show()", "output": "+-----------------------+\n|try_to_number(abc, 999)|\n+-----------------------+\n|                   NULL|\n|                   NULL|\n|                   NULL|\n+-----------------------+" }
+    ] },
+    { "name": "Date, time and timestamp", "children": [
+      { "name": "current_date", "desc": "Today", "code": "df.select(F.current_date()).show()", "output": "+--------------+\n|current_date()|\n+--------------+\n|    2026-12-28|\n|    2026-12-28|\n|    2026-12-28|\n+--------------+" },
+      { "name": "curdate", "desc": "Today", "code": "df.select(F.curdate()).show()", "output": "+--------------+\n|current_date()|\n+--------------+\n|    2026-12-28|\n|    2026-12-28|\n|    2026-12-28|\n+--------------+" },
+      { "name": "current_timestamp", "desc": "Now", "code": "df.select(F.current_timestamp()).show()", "output": "+--------------------------+\n|       current_timestamp()|\n+--------------------------+\n|2026-12-28 06:35:38.081209|\n|2026-12-28 06:35:38.081209|\n|2026-12-28 06:35:38.081209|\n+--------------------------+" },
+      { "name": "now", "desc": "Now", "code": "df.select(F.now()).show()", "output": "+--------------------------+\n|                     now()|\n+--------------------------+\n|2026-12-28 06:35:38.258352|\n|2026-12-28 06:35:38.258352|\n|2026-12-28 06:35:38.258352|\n+--------------------------+" },
+      { "name": "localtimestamp", "desc": "Now without time zone", "code": "df.select(F.localtimestamp()).show()", "output": "+--------------------------+\n|          localtimestamp()|\n+--------------------------+\n|2026-12-28 06:35:38.420517|\n|2026-12-28 06:35:38.420517|\n|2026-12-28 06:35:38.420517|\n+--------------------------+" },
+      { "name": "current_time", "desc": "Current time of day", "code": "df.select(F.current_time()).show()", "output": "+---------------+\n|current_time(6)|\n+---------------+\n|06:35:38.575574|\n|06:35:38.575574|\n|06:35:38.575574|\n+---------------+" },
+      { "name": "current_timezone", "desc": "Session time zone", "code": "df.select(F.current_timezone()).show()", "output": "+------------------+\n|current_timezone()|\n+------------------+\n|               UTC|\n|               UTC|\n|               UTC|\n+------------------+" },
+      { "name": "to_date", "desc": "Parse a date", "code": "df.select(F.to_date(F.lit(\"15/03/2024\"), \"dd/MM/yyyy\").alias(\"result\")).show()", "output": "+----------+\n|    result|\n+----------+\n|2024-03-15|\n|2024-03-15|\n|2024-03-15|\n+----------+" },
+      { "name": "try_to_date", "desc": "Null on bad date", "code": "df.select(F.try_to_date(F.lit(\"bad\"))).show()", "output": "+----------------+\n|try_to_date(bad)|\n+----------------+\n|            NULL|\n|            NULL|\n|            NULL|\n+----------------+" },
+      { "name": "to_timestamp", "desc": "Parse a timestamp", "code": "df.select(F.to_timestamp(F.lit(\"2024-03-15 10:30:00\")).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 10:30:00|\n|2024-03-15 10:30:00|\n|2024-03-15 10:30:00|\n+-------------------+" },
+      { "name": "try_to_timestamp", "desc": "Null on bad input", "code": "df.select(F.try_to_timestamp(F.lit(\"bad\"))).show()", "output": "+---------------------+\n|try_to_timestamp(bad)|\n+---------------------+\n|                 NULL|\n|                 NULL|\n|                 NULL|\n+---------------------+" },
+      { "name": "to_timestamp_ltz", "desc": "Timestamp with local zone", "code": "df.select(F.to_timestamp_ltz(F.lit(\"2024-03-15 10:00:00\")).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 10:00:00|\n|2024-03-15 10:00:00|\n|2024-03-15 10:00:00|\n+-------------------+" },
+      { "name": "to_timestamp_ntz", "desc": "Timestamp without zone", "code": "df.select(F.to_timestamp_ntz(F.lit(\"2024-03-15 10:00:00\")).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 10:00:00|\n|2024-03-15 10:00:00|\n|2024-03-15 10:00:00|\n+-------------------+" },
+      { "name": "date_format", "desc": "Format a date", "code": "df.select(F.date_format(\"d\", \"dd-MMM-yyyy\")).show()", "output": "+---------------------------+\n|date_format(d, dd-MMM-yyyy)|\n+---------------------------+\n|                15-Mar-2024|\n|                02-Nov-2023|\n|                30-Jun-2022|\n+---------------------------+" },
+      { "name": "year", "desc": "Year", "code": "df.select(F.year(\"d\")).show()", "output": "+-------+\n|year(d)|\n+-------+\n|   2024|\n|   2023|\n|   2022|\n+-------+" },
+      { "name": "quarter", "desc": "Quarter", "code": "df.select(F.quarter(\"d\")).show()", "output": "+----------+\n|quarter(d)|\n+----------+\n|         1|\n|         4|\n|         2|\n+----------+" },
+      { "name": "month", "desc": "Month number", "code": "df.select(F.month(\"d\")).show()", "output": "+--------+\n|month(d)|\n+--------+\n|       3|\n|      11|\n|       6|\n+--------+" },
+      { "name": "monthname", "desc": "Month name", "code": "df.select(F.monthname(\"d\")).show()", "output": "+------------+\n|monthname(d)|\n+------------+\n|         Mar|\n|         Nov|\n|         Jun|\n+------------+" },
+      { "name": "day", "desc": "Day of month", "code": "df.select(F.day(\"d\")).show()", "output": "+------+\n|day(d)|\n+------+\n|    15|\n|     2|\n|    30|\n+------+" },
+      { "name": "dayofmonth", "desc": "Day of month", "code": "df.select(F.dayofmonth(\"d\")).show()", "output": "+-------------+\n|dayofmonth(d)|\n+-------------+\n|           15|\n|            2|\n|           30|\n+-------------+" },
+      { "name": "dayofweek", "desc": "1 = Sunday", "code": "df.select(F.dayofweek(\"d\")).show()", "output": "+------------+\n|dayofweek(d)|\n+------------+\n|           6|\n|           5|\n|           5|\n+------------+" },
+      { "name": "weekday", "desc": "0 = Monday", "code": "df.select(F.weekday(\"d\")).show()", "output": "+----------+\n|weekday(d)|\n+----------+\n|         4|\n|         3|\n|         3|\n+----------+" },
+      { "name": "dayname", "desc": "Day name", "code": "df.select(F.dayname(\"d\")).show()", "output": "+----------+\n|dayname(d)|\n+----------+\n|       Fri|\n|       Thu|\n|       Thu|\n+----------+" },
+      { "name": "dayofyear", "desc": "Day of year", "code": "df.select(F.dayofyear(\"d\")).show()", "output": "+------------+\n|dayofyear(d)|\n+------------+\n|          75|\n|         306|\n|         181|\n+------------+" },
+      { "name": "weekofyear", "desc": "ISO week", "code": "df.select(F.weekofyear(\"d\")).show()", "output": "+-------------+\n|weekofyear(d)|\n+-------------+\n|           11|\n|           44|\n|           26|\n+-------------+" },
+      { "name": "hour", "desc": "Hour", "code": "df.select(F.hour(\"ts\")).show()", "output": "+--------+\n|hour(ts)|\n+--------+\n|      10|\n|       8|\n|      23|\n+--------+" },
+      { "name": "minute", "desc": "Minute", "code": "df.select(F.minute(\"ts\")).show()", "output": "+----------+\n|minute(ts)|\n+----------+\n|        30|\n|         5|\n|        59|\n+----------+" },
+      { "name": "second", "desc": "Second", "code": "df.select(F.second(\"ts\")).show()", "output": "+----------+\n|second(ts)|\n+----------+\n|        45|\n|         0|\n|        59|\n+----------+" },
+      { "name": "extract", "desc": "Extract a field", "code": "df.select(F.extract(F.lit(\"YEAR\"), \"d\")).show()", "output": "+--------------------+\n|extract(YEAR FROM d)|\n+--------------------+\n|                2024|\n|                2023|\n|                2022|\n+--------------------+" },
+      { "name": "date_part", "desc": "Extract a field", "code": "df.select(F.date_part(F.lit(\"MONTH\"), \"d\")).show()", "output": "+-------------------+\n|date_part(MONTH, d)|\n+-------------------+\n|                  3|\n|                 11|\n|                  6|\n+-------------------+" },
+      { "name": "datepart", "desc": "Extract a field", "code": "df.select(F.datepart(F.lit(\"DAY\"), \"d\")).show()", "output": "+--------------------+\n|datepart(DAY FROM d)|\n+--------------------+\n|                  15|\n|                   2|\n|                  30|\n+--------------------+" },
+      { "name": "date_add", "desc": "Add days", "code": "df.select(F.date_add(\"d\", 10)).show()", "output": "+---------------+\n|date_add(d, 10)|\n+---------------+\n|     2024-03-25|\n|     2023-11-12|\n|     2022-07-10|\n+---------------+" },
+      { "name": "dateadd", "desc": "Add days", "code": "df.select(F.dateadd(\"d\", 10)).show()", "output": "+---------------+\n|date_add(d, 10)|\n+---------------+\n|     2024-03-25|\n|     2023-11-12|\n|     2022-07-10|\n+---------------+" },
+      { "name": "date_sub", "desc": "Subtract days", "code": "df.select(F.date_sub(\"d\", 10)).show()", "output": "+---------------+\n|date_sub(d, 10)|\n+---------------+\n|     2024-03-05|\n|     2023-10-23|\n|     2022-06-20|\n+---------------+" },
+      { "name": "add_months", "desc": "Add months", "code": "df.select(F.add_months(\"d\", 2)).show()", "output": "+----------------+\n|add_months(d, 2)|\n+----------------+\n|      2024-05-15|\n|      2024-01-02|\n|      2022-08-30|\n+----------------+" },
+      { "name": "datediff", "desc": "Days between", "code": "df.select(F.datediff(F.current_date(), \"d\")).show()", "output": "+---------------------------+\n|datediff(current_date(), d)|\n+---------------------------+\n|                       1018|\n|                       1152|\n|                       1642|\n+---------------------------+" },
+      { "name": "date_diff", "desc": "Days between", "code": "df.select(F.date_diff(F.lit(\"2024-12-31\").cast(\"date\"), \"d\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   291|\n|   425|\n|   915|\n+------+" },
+      { "name": "months_between", "desc": "Months between", "code": "df.select(F.months_between(F.lit(\"2024-12-15\"), \"d\").alias(\"result\")).show()", "output": "+-----------+\n|     result|\n+-----------+\n|        9.0|\n|13.41935484|\n|29.51612903|\n+-----------+" },
+      { "name": "last_day", "desc": "Month end", "code": "df.select(F.last_day(\"d\")).show()", "output": "+-----------+\n|last_day(d)|\n+-----------+\n| 2024-03-31|\n| 2023-11-30|\n| 2022-06-30|\n+-----------+" },
+      { "name": "next_day", "desc": "Next weekday", "code": "df.select(F.next_day(\"d\", \"Mon\")).show()", "output": "+----------------+\n|next_day(d, Mon)|\n+----------------+\n|      2024-03-18|\n|      2023-11-06|\n|      2022-07-04|\n+----------------+" },
+      { "name": "trunc", "desc": "Truncate date", "code": "df.select(F.trunc(\"d\", \"month\")).show()", "output": "+---------------+\n|trunc(d, month)|\n+---------------+\n|     2024-03-01|\n|     2023-11-01|\n|     2022-06-01|\n+---------------+" },
+      { "name": "date_trunc", "desc": "Truncate timestamp", "code": "df.select(F.date_trunc(\"hour\", \"ts\")).show()", "output": "+--------------------+\n|date_trunc(hour, ts)|\n+--------------------+\n| 2024-03-15 10:00:00|\n| 2023-11-02 08:00:00|\n| 2022-06-30 23:00:00|\n+--------------------+" },
+      { "name": "make_date", "desc": "Build a date", "code": "df.select(F.make_date(F.lit(2026), F.lit(1), F.lit(31))).show()", "output": "+----------------------+\n|make_date(2026, 1, 31)|\n+----------------------+\n|            2026-01-31|\n|            2026-01-31|\n|            2026-01-31|\n+----------------------+" },
+      { "name": "make_timestamp", "desc": "Build a timestamp", "code": "df.select(F.make_timestamp(F.lit(2026), F.lit(1), F.lit(31), F.lit(10), F.lit(5), F.lit(0)).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2026-01-31 10:05:00|\n|2026-01-31 10:05:00|\n|2026-01-31 10:05:00|\n+-------------------+" },
+      { "name": "make_timestamp_ltz", "desc": "Build with local zone", "code": "df.select(F.make_timestamp_ltz(F.lit(2026), F.lit(1), F.lit(1), F.lit(0), F.lit(0), F.lit(0)).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2026-01-01 00:00:00|\n|2026-01-01 00:00:00|\n|2026-01-01 00:00:00|\n+-------------------+" },
+      { "name": "make_timestamp_ntz", "desc": "Build without zone", "code": "df.select(F.make_timestamp_ntz(F.lit(2026), F.lit(1), F.lit(1), F.lit(0), F.lit(0), F.lit(0)).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2026-01-01 00:00:00|\n|2026-01-01 00:00:00|\n|2026-01-01 00:00:00|\n+-------------------+" },
+      { "name": "try_make_timestamp", "desc": "Null if invalid", "code": "df.select(F.try_make_timestamp(F.lit(2026), F.lit(13), F.lit(1), F.lit(0), F.lit(0), F.lit(0)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "try_make_timestamp_ltz", "desc": "Null if invalid", "code": "df.select(F.try_make_timestamp_ltz(F.lit(2026), F.lit(13), F.lit(1), F.lit(0), F.lit(0), F.lit(0)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "try_make_timestamp_ntz", "desc": "Null if invalid", "code": "df.select(F.try_make_timestamp_ntz(F.lit(2026), F.lit(13), F.lit(1), F.lit(0), F.lit(0), F.lit(0)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "make_interval", "desc": "Calendar interval", "code": "df.select(F.make_interval(F.lit(1), F.lit(2)).alias(\"result\")).show()", "output": "+----------------+\n|          result|\n+----------------+\n|1 years 2 months|\n|1 years 2 months|\n|1 years 2 months|\n+----------------+" },
+      { "name": "try_make_interval", "desc": "Null on overflow", "code": "df.select(F.try_make_interval(F.lit(1)).alias(\"result\")).show()", "output": "+-------+\n| result|\n+-------+\n|1 years|\n|1 years|\n|1 years|\n+-------+" },
+      { "name": "make_dt_interval", "desc": "Day-time interval", "code": "df.select(F.make_dt_interval(F.lit(1), F.lit(2))).show()", "output": "+-----------------------------------+\n|       make_dt_interval(1, 2, 0, 0)|\n+-----------------------------------+\n|INTERVAL '1 02:00:00' DAY TO SECOND|\n|INTERVAL '1 02:00:00' DAY TO SECOND|\n|INTERVAL '1 02:00:00' DAY TO SECOND|\n+-----------------------------------+" },
+      { "name": "make_ym_interval", "desc": "Year-month interval", "code": "df.select(F.make_ym_interval(F.lit(1), F.lit(2))).show()", "output": "+----------------------------+\n|      make_ym_interval(1, 2)|\n+----------------------------+\n|INTERVAL '1-2' YEAR TO MONTH|\n|INTERVAL '1-2' YEAR TO MONTH|\n|INTERVAL '1-2' YEAR TO MONTH|\n+----------------------------+" },
+      { "name": "unix_timestamp", "desc": "Epoch seconds", "code": "df.select(F.unix_timestamp(\"ts\").alias(\"result\")).show()", "output": "+----------+\n|    result|\n+----------+\n|1710498645|\n|1698912300|\n|1656633599|\n+----------+" },
+      { "name": "to_unix_timestamp", "desc": "Epoch seconds", "code": "df.select(F.to_unix_timestamp(\"ts\").alias(\"result\")).show()", "output": "+----------+\n|    result|\n+----------+\n|1710498645|\n|1698912300|\n|1656633599|\n+----------+" },
+      { "name": "from_unixtime", "desc": "Epoch to text", "code": "df.select(F.from_unixtime(F.lit(0)).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|1970-01-01 00:00:00|\n|1970-01-01 00:00:00|\n|1970-01-01 00:00:00|\n+-------------------+" },
+      { "name": "unix_date", "desc": "Days since 1970", "code": "df.select(F.unix_date(\"d\")).show()", "output": "+------------+\n|unix_date(d)|\n+------------+\n|       19797|\n|       19663|\n|       19173|\n+------------+" },
+      { "name": "date_from_unix_date", "desc": "Days to date", "code": "df.select(F.date_from_unix_date(F.lit(19797))).show()", "output": "+--------------------------+\n|date_from_unix_date(19797)|\n+--------------------------+\n|                2024-03-15|\n|                2024-03-15|\n|                2024-03-15|\n+--------------------------+" },
+      { "name": "unix_seconds", "desc": "Epoch seconds", "code": "df.select(F.unix_seconds(\"ts\")).show()", "output": "+----------------+\n|unix_seconds(ts)|\n+----------------+\n|      1710498645|\n|      1698912300|\n|      1656633599|\n+----------------+" },
+      { "name": "unix_millis", "desc": "Epoch milliseconds", "code": "df.select(F.unix_millis(\"ts\")).show()", "output": "+---------------+\n|unix_millis(ts)|\n+---------------+\n|  1710498645000|\n|  1698912300000|\n|  1656633599000|\n+---------------+" },
+      { "name": "unix_micros", "desc": "Epoch microseconds", "code": "df.select(F.unix_micros(\"ts\")).show()", "output": "+----------------+\n| unix_micros(ts)|\n+----------------+\n|1710498645000000|\n|1698912300000000|\n|1656633599000000|\n+----------------+" },
+      { "name": "unix_nanos", "desc": "Epoch nanoseconds", "code": "unix_nanos(col) needs a nanosecond-precision timestamp, TIMESTAMP_NTZ(9)" },
+      { "name": "timestamp_seconds", "desc": "Seconds to timestamp", "code": "df.select(F.timestamp_seconds(F.lit(1700000000))).show()", "output": "+-----------------------------+\n|timestamp_seconds(1700000000)|\n+-----------------------------+\n|          2023-11-14 22:13:20|\n|          2023-11-14 22:13:20|\n|          2023-11-14 22:13:20|\n+-----------------------------+" },
+      { "name": "timestamp_millis", "desc": "Millis to timestamp", "code": "df.select(F.timestamp_millis(F.lit(1700000000000)).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2023-11-14 22:13:20|\n|2023-11-14 22:13:20|\n|2023-11-14 22:13:20|\n+-------------------+" },
+      { "name": "timestamp_micros", "desc": "Micros to timestamp", "code": "df.select(F.timestamp_micros(F.lit(1700000000000000)).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2023-11-14 22:13:20|\n|2023-11-14 22:13:20|\n|2023-11-14 22:13:20|\n+-------------------+" },
+      { "name": "timestamp_nanos", "desc": "Nanos to timestamp", "code": "timestamp_nanos(col) returns a nanosecond-precision timestamp" },
+      { "name": "timestamp_add", "desc": "Add units", "code": "df.select(F.timestamp_add(\"HOUR\", F.lit(5), \"ts\")).show()", "output": "+-------------------------+\n|timestampadd(HOUR, 5, ts)|\n+-------------------------+\n|      2024-03-15 15:30:45|\n|      2023-11-02 13:05:00|\n|      2022-07-01 04:59:59|\n+-------------------------+" },
+      { "name": "timestamp_diff", "desc": "Difference in units", "code": "df.select(F.timestamp_diff(\"DAY\", \"ts\", F.current_timestamp()).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  1017|\n|  1151|\n|  1641|\n+------+" },
+      { "name": "from_utc_timestamp", "desc": "UTC to zone", "code": "df.select(F.from_utc_timestamp(\"ts\", \"Asia/Kolkata\").alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 16:00:45|\n|2023-11-02 13:35:00|\n|2022-07-01 05:29:59|\n+-------------------+" },
+      { "name": "to_utc_timestamp", "desc": "Zone to UTC", "code": "df.select(F.to_utc_timestamp(\"ts\", \"Asia/Kolkata\").alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 05:00:45|\n|2023-11-02 02:35:00|\n|2022-06-30 18:29:59|\n+-------------------+" },
+      { "name": "convert_timezone", "desc": "Convert between zones", "code": "df.select(F.convert_timezone(F.lit(\"UTC\"), F.lit(\"Asia/Kolkata\"), F.col(\"ts\").cast(\"timestamp_ntz\")).alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 16:00:45|\n|2023-11-02 13:35:00|\n|2022-07-01 05:29:59|\n+-------------------+" },
+      { "name": "window", "desc": "Tumbling time window", "code": "df.select(F.window(\"ts\", \"1 day\")).show()", "output": "+------------------------------------------+\n|                                    window|\n+------------------------------------------+\n|{2024-03-15 00:00:00, 2024-03-16 00:00:00}|\n|{2023-11-02 00:00:00, 2023-11-03 00:00:00}|\n|{2022-06-30 00:00:00, 2022-07-01 00:00:00}|\n+------------------------------------------+" },
+      { "name": "window_time", "desc": "Event time of a window", "code": "df.groupBy(window('ts','1 day')).count().select(window_time('window'))" },
+      { "name": "session_window", "desc": "Gap-based window", "code": "df.select(F.session_window(\"ts\", \"10 minutes\")).show()", "output": "+------------------------------------------+\n|                            session_window|\n+------------------------------------------+\n|{2024-03-15 10:30:45, 2024-03-15 10:40:45}|\n|{2023-11-02 08:05:00, 2023-11-02 08:15:00}|\n|{2022-06-30 23:59:59, 2022-07-01 00:09:59}|\n+------------------------------------------+" },
+      { "name": "time_bucket", "desc": "Align to fixed buckets", "code": "df.select(F.time_bucket(F.expr(\"INTERVAL '1' HOUR\"), \"ts\").alias(\"result\")).show()", "output": "+-------------------+\n|             result|\n+-------------------+\n|2024-03-15 10:00:00|\n|2023-11-02 08:00:00|\n|2022-06-30 23:00:00|\n+-------------------+" },
+      { "name": "to_time", "desc": "Parse TIME", "code": "df.select(F.to_time(F.lit(\"10:30:00\"))).show()", "output": "+-----------------+\n|to_time(10:30:00)|\n+-----------------+\n|         10:30:00|\n|         10:30:00|\n|         10:30:00|\n+-----------------+" },
+      { "name": "try_to_time", "desc": "Null on bad input", "code": "df.select(F.try_to_time(F.lit(\"bad\"))).show()", "output": "+-------------------------+\n|try_to_time(to_time(bad))|\n+-------------------------+\n|                     NULL|\n|                     NULL|\n|                     NULL|\n+-------------------------+" },
+      { "name": "make_time", "desc": "Build TIME", "code": "df.select(F.make_time(F.lit(10), F.lit(30), F.lit(0))).show()", "output": "+--------------------+\n|make_time(10, 30, 0)|\n+--------------------+\n|            10:30:00|\n|            10:30:00|\n|            10:30:00|\n+--------------------+" },
+      { "name": "time_diff", "desc": "TIME difference", "code": "df.select(F.time_diff(F.lit(\"HOUR\"), F.to_time(F.lit(\"08:00:00\")), F.to_time(F.lit(\"17:00:00\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     9|\n|     9|\n|     9|\n+------+" },
+      { "name": "time_trunc", "desc": "Truncate TIME", "code": "df.select(F.time_trunc(F.lit(\"HOUR\"), F.to_time(F.lit(\"10:45:00\"))).alias(\"result\")).show()", "output": "+--------+\n|  result|\n+--------+\n|10:00:00|\n|10:00:00|\n|10:00:00|\n+--------+" },
+      { "name": "time_from_seconds", "desc": "Seconds to TIME", "code": "df.select(F.time_from_seconds(F.lit(3600))).show()", "output": "+-----------------------+\n|time_from_seconds(3600)|\n+-----------------------+\n|               01:00:00|\n|               01:00:00|\n|               01:00:00|\n+-----------------------+" },
+      { "name": "time_from_millis", "desc": "Millis to TIME", "code": "df.select(F.time_from_millis(F.lit(3600000))).show()", "output": "+-------------------------+\n|time_from_millis(3600000)|\n+-------------------------+\n|                 01:00:00|\n|                 01:00:00|\n|                 01:00:00|\n+-------------------------+" },
+      { "name": "time_from_micros", "desc": "Micros to TIME", "code": "df.select(F.time_from_micros(F.lit(3600000000))).show()", "output": "+----------------------------+\n|time_from_micros(3600000000)|\n+----------------------------+\n|                    01:00:00|\n|                    01:00:00|\n|                    01:00:00|\n+----------------------------+" },
+      { "name": "time_to_seconds", "desc": "TIME to seconds", "code": "df.select(F.time_to_seconds(F.to_time(F.lit(\"01:00:00\"))).alias(\"result\")).show()", "output": "+-----------+\n|     result|\n+-----------+\n|3600.000000|\n|3600.000000|\n|3600.000000|\n+-----------+" },
+      { "name": "time_to_millis", "desc": "TIME to millis", "code": "df.select(F.time_to_millis(F.to_time(F.lit(\"01:00:00\"))).alias(\"result\")).show()", "output": "+-------+\n| result|\n+-------+\n|3600000|\n|3600000|\n|3600000|\n+-------+" },
+      { "name": "time_to_micros", "desc": "TIME to micros", "code": "df.select(F.time_to_micros(F.to_time(F.lit(\"01:00:00\"))).alias(\"result\")).show()", "output": "+----------+\n|    result|\n+----------+\n|3600000000|\n|3600000000|\n|3600000000|\n+----------+" }
+    ] },
+    { "name": "Aggregates", "children": [
+      { "name": "count", "desc": "Row count", "code": "df.select(F.count(\"*\")).show()", "output": "+--------+\n|count(1)|\n+--------+\n|       3|\n+--------+" },
+      { "name": "count_distinct", "desc": "Distinct count", "code": "df.select(F.count_distinct(\"dept\")).show()", "output": "+--------------------+\n|count(DISTINCT dept)|\n+--------------------+\n|                   2|\n+--------------------+" },
+      { "name": "approx_count_distinct", "desc": "Fast estimate (HyperLogLog)", "code": "df.select(F.approx_count_distinct(\"dept\")).show()", "output": "+---------------------------+\n|approx_count_distinct(dept)|\n+---------------------------+\n|                          2|\n+---------------------------+" },
+      { "name": "count_if", "desc": "Count rows matching", "code": "df.select(F.count_if(F.col(\"sal\") > 60000)).show()", "output": "+-----------------------+\n|count_if((sal > 60000))|\n+-----------------------+\n|                      2|\n+-----------------------+" },
+      { "name": "sum", "desc": "Total", "code": "df.select(F.sum(\"sal\")).show()", "output": "+--------+\n|sum(sal)|\n+--------+\n|  225000|\n+--------+" },
+      { "name": "sum_distinct", "desc": "Total of unique values", "code": "df.select(F.sum_distinct(\"sal\")).show()", "output": "+-----------------+\n|sum(DISTINCT sal)|\n+-----------------+\n|           225000|\n+-----------------+" },
+      { "name": "try_sum", "desc": "Null on overflow", "code": "df.select(F.try_sum(\"sal\")).show()", "output": "+------------+\n|try_sum(sal)|\n+------------+\n|      225000|\n+------------+" },
+      { "name": "avg", "desc": "Average, ignores nulls", "code": "df.select(F.avg(\"sal\")).show()", "output": "+--------+\n|avg(sal)|\n+--------+\n| 75000.0|\n+--------+" },
+      { "name": "mean", "desc": "Average", "code": "df.select(F.mean(\"bonus\")).show()", "output": "+----------+\n|avg(bonus)|\n+----------+\n|    4000.0|\n+----------+" },
+      { "name": "try_avg", "desc": "Null on overflow", "code": "df.select(F.try_avg(\"sal\")).show()", "output": "+------------+\n|try_avg(sal)|\n+------------+\n|     75000.0|\n+------------+" },
+      { "name": "min", "desc": "Minimum", "code": "df.select(F.min(\"sal\")).show()", "output": "+--------+\n|min(sal)|\n+--------+\n|   60000|\n+--------+" },
+      { "name": "max", "desc": "Maximum", "code": "df.select(F.max(\"sal\")).show()", "output": "+--------+\n|max(sal)|\n+--------+\n|   90000|\n+--------+" },
+      { "name": "min_by", "desc": "Value at the minimum", "code": "df.select(F.min_by(\"name\", \"sal\")).show()", "output": "+-----------------+\n|min_by(name, sal)|\n+-----------------+\n|            Bilal|\n+-----------------+" },
+      { "name": "max_by", "desc": "Value at the maximum", "code": "df.select(F.max_by(\"name\", \"sal\")).show()", "output": "+-----------------+\n|max_by(name, sal)|\n+-----------------+\n|             Asha|\n+-----------------+" },
+      { "name": "median", "desc": "Median", "code": "df.select(F.median(\"sal\")).show()", "output": "+-----------+\n|median(sal)|\n+-----------+\n|    75000.0|\n+-----------+" },
+      { "name": "mode", "desc": "Most frequent value", "code": "df.select(F.mode(\"dept\")).show()", "output": "+----------+\n|mode(dept)|\n+----------+\n|        IT|\n+----------+" },
+      { "name": "percentile", "desc": "Exact percentile", "code": "df.select(F.percentile(\"sal\", 0.9)).show()", "output": "+-----------------------+\n|percentile(sal, 0.9, 1)|\n+-----------------------+\n|                87000.0|\n+-----------------------+" },
+      { "name": "percentile_approx", "desc": "Approximate percentiles", "code": "df.select(F.percentile_approx(\"sal\", [0.5, 0.9]).alias(\"result\")).show()", "output": "+--------------+\n|        result|\n+--------------+\n|[75000, 90000]|\n+--------------+" },
+      { "name": "approx_percentile", "desc": "Approximate percentile", "code": "df.select(F.approx_percentile(\"sal\", 0.5).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n| 75000|\n+------+" },
+      { "name": "stddev", "desc": "Sample standard deviation", "code": "df.select(F.stddev(\"sal\")).show()", "output": "+-----------+\n|stddev(sal)|\n+-----------+\n|    15000.0|\n+-----------+" },
+      { "name": "std", "desc": "Sample standard deviation", "code": "df.select(F.std(\"sal\")).show()", "output": "+--------+\n|std(sal)|\n+--------+\n| 15000.0|\n+--------+" },
+      { "name": "stddev_samp", "desc": "Sample standard deviation", "code": "df.select(F.stddev_samp(\"sal\")).show()", "output": "+----------------+\n|stddev_samp(sal)|\n+----------------+\n|         15000.0|\n+----------------+" },
+      { "name": "stddev_pop", "desc": "Population standard deviation", "code": "df.select(F.stddev_pop(\"sal\")).show()", "output": "+-----------------+\n|  stddev_pop(sal)|\n+-----------------+\n|12247.44871391589|\n+-----------------+" },
+      { "name": "variance", "desc": "Sample variance", "code": "df.select(F.variance(\"sal\")).show()", "output": "+-------------+\n|variance(sal)|\n+-------------+\n|       2.25E8|\n+-------------+" },
+      { "name": "var_samp", "desc": "Sample variance", "code": "df.select(F.var_samp(\"sal\")).show()", "output": "+-------------+\n|var_samp(sal)|\n+-------------+\n|       2.25E8|\n+-------------+" },
+      { "name": "var_pop", "desc": "Population variance", "code": "df.select(F.var_pop(\"sal\")).show()", "output": "+------------+\n|var_pop(sal)|\n+------------+\n|       1.5E8|\n+------------+" },
+      { "name": "skewness", "desc": "Asymmetry", "code": "df.select(F.skewness(\"sal\")).show()", "output": "+-------------+\n|skewness(sal)|\n+-------------+\n|          0.0|\n+-------------+" },
+      { "name": "kurtosis", "desc": "Tail weight", "code": "df.select(F.kurtosis(\"sal\")).show()", "output": "+-------------+\n|kurtosis(sal)|\n+-------------+\n|         -1.5|\n+-------------+" },
+      { "name": "corr", "desc": "Correlation", "code": "df.select(F.corr(\"sal\", \"id\")).show()", "output": "+-------------+\n|corr(sal, id)|\n+-------------+\n|         -0.5|\n+-------------+" },
+      { "name": "covar_pop", "desc": "Population covariance", "code": "df.select(F.covar_pop(\"sal\", \"id\")).show()", "output": "+------------------+\n|covar_pop(sal, id)|\n+------------------+\n|           -5000.0|\n+------------------+" },
+      { "name": "covar_samp", "desc": "Sample covariance", "code": "df.select(F.covar_samp(\"sal\", \"id\")).show()", "output": "+-------------------+\n|covar_samp(sal, id)|\n+-------------------+\n|            -7500.0|\n+-------------------+" },
+      { "name": "collect_list", "desc": "Values into an array", "code": "df.select(F.collect_list(\"name\")).show()", "output": "+-------------------+\n| collect_list(name)|\n+-------------------+\n|[Asha, Bilal, Chen]|\n+-------------------+" },
+      { "name": "array_agg", "desc": "Values into an array", "code": "df.select(F.array_agg(\"name\")).show()", "output": "+-------------------+\n| collect_list(name)|\n+-------------------+\n|[Asha, Bilal, Chen]|\n+-------------------+" },
+      { "name": "collect_set", "desc": "Unique values into an array", "code": "df.select(F.collect_set(\"dept\")).show()", "output": "+-----------------+\n|collect_set(dept)|\n+-----------------+\n|         [HR, IT]|\n+-----------------+" },
+      { "name": "collect_union", "desc": "Union of array values", "code": "df.select(F.collect_union(\"arr\")).show()", "output": "+------------------+\n|collect_union(arr)|\n+------------------+\n|      [1, 2, 3, 4]|\n+------------------+" },
+      { "name": "listagg", "desc": "Concatenate values", "code": "df.select(F.listagg(\"name\", F.lit(\", \"))).show()", "output": "+-----------------+\n|listagg(name, , )|\n+-----------------+\n|Asha, Bilal, Chen|\n+-----------------+" },
+      { "name": "listagg_distinct", "desc": "Concatenate unique values", "code": "df.select(F.listagg_distinct(\"dept\", F.lit(\",\"))).show()", "output": "+-------------------------+\n|listagg(DISTINCT dept, ,)|\n+-------------------------+\n|                    IT,HR|\n+-------------------------+" },
+      { "name": "string_agg", "desc": "Concatenate values", "code": "df.select(F.string_agg(\"name\", F.lit(\";\"))).show()", "output": "+-------------------+\n|string_agg(name, ;)|\n+-------------------+\n|    Asha;Bilal;Chen|\n+-------------------+" },
+      { "name": "string_agg_distinct", "desc": "Concatenate unique values", "code": "df.select(F.string_agg_distinct(\"dept\", F.lit(\";\"))).show()", "output": "+----------------------------+\n|string_agg(DISTINCT dept, ;)|\n+----------------------------+\n|                       IT;HR|\n+----------------------------+" },
+      { "name": "first", "desc": "First value seen", "code": "df.select(F.first(\"bonus\", ignorenulls=True)).show()", "output": "+------------+\n|first(bonus)|\n+------------+\n|        5000|\n+------------+" },
+      { "name": "first_value", "desc": "First value", "code": "df.select(F.first_value(\"name\")).show()", "output": "+-----------------+\n|first_value(name)|\n+-----------------+\n|             Asha|\n+-----------------+" },
+      { "name": "last", "desc": "Last value seen", "code": "df.select(F.last(\"name\")).show()", "output": "+----------+\n|last(name)|\n+----------+\n|      Chen|\n+----------+" },
+      { "name": "last_value", "desc": "Last value", "code": "df.select(F.last_value(\"name\")).show()", "output": "+----------------+\n|last_value(name)|\n+----------------+\n|            Chen|\n+----------------+" },
+      { "name": "any_value", "desc": "Any one value", "code": "df.select(F.any_value(\"dept\")).show()", "output": "+---------------+\n|any_value(dept)|\n+---------------+\n|             IT|\n+---------------+" },
+      { "name": "bool_and", "desc": "All true", "code": "df.select(F.bool_and(F.col(\"sal\") > 0)).show()", "output": "+-------------------+\n|bool_and((sal > 0))|\n+-------------------+\n|               true|\n+-------------------+" },
+      { "name": "every", "desc": "All true", "code": "df.select(F.every(F.col(\"sal\") > 60000)).show()", "output": "+--------------------+\n|every((sal > 60000))|\n+--------------------+\n|               false|\n+--------------------+" },
+      { "name": "bool_or", "desc": "Any true", "code": "df.select(F.bool_or(F.col(\"sal\") > 80000)).show()", "output": "+----------------------+\n|bool_or((sal > 80000))|\n+----------------------+\n|                  true|\n+----------------------+" },
+      { "name": "some", "desc": "Any true", "code": "df.select(F.some(F.col(\"sal\") > 80000)).show()", "output": "+-------------------+\n|some((sal > 80000))|\n+-------------------+\n|               true|\n+-------------------+" },
+      { "name": "bit_and", "desc": "Bitwise AND of group", "code": "df.select(F.bit_and(\"id\")).show()", "output": "+-----------+\n|bit_and(id)|\n+-----------+\n|          0|\n+-----------+" },
+      { "name": "bit_or", "desc": "Bitwise OR of group", "code": "df.select(F.bit_or(\"id\")).show()", "output": "+----------+\n|bit_or(id)|\n+----------+\n|         3|\n+----------+" },
+      { "name": "bit_xor", "desc": "Bitwise XOR of group", "code": "df.select(F.bit_xor(\"id\")).show()", "output": "+-----------+\n|bit_xor(id)|\n+-----------+\n|          0|\n+-----------+" },
+      { "name": "product", "desc": "Multiply values", "code": "df.select(F.product(\"id\")).show()", "output": "+-----------+\n|product(id)|\n+-----------+\n|        6.0|\n+-----------+" },
+      { "name": "histogram_numeric", "desc": "Histogram bins", "code": "df.select(F.histogram_numeric(\"sal\", F.lit(2))).show()", "output": "+----------------------------+\n|   histogram_numeric(sal, 2)|\n+----------------------------+\n|[{60000, 1.0}, {82500, 2.0}]|\n+----------------------------+" },
+      { "name": "count_min_sketch", "desc": "Frequency sketch", "code": "df.select(F.hex(F.count_min_sketch(\"id\", F.lit(0.5), F.lit(0.5), F.lit(1))).substr(1, 32).alias(\"result\")).show()", "output": "+--------------------------------+\n|                          result|\n+--------------------------------+\n|00000001000000000000000300000001|\n+--------------------------------+" },
+      { "name": "regr_count", "desc": "Non-null pairs", "code": "df.select(F.regr_count(\"sal\", \"id\")).show()", "output": "+-------------------+\n|regr_count(sal, id)|\n+-------------------+\n|                  3|\n+-------------------+" },
+      { "name": "regr_slope", "desc": "Regression slope", "code": "df.select(F.regr_slope(\"sal\", \"id\")).show()", "output": "+-------------------+\n|regr_slope(sal, id)|\n+-------------------+\n|            -7500.0|\n+-------------------+" },
+      { "name": "regr_intercept", "desc": "Regression intercept", "code": "df.select(F.regr_intercept(\"sal\", \"id\")).show()", "output": "+-----------------------+\n|regr_intercept(sal, id)|\n+-----------------------+\n|                90000.0|\n+-----------------------+" },
+      { "name": "regr_r2", "desc": "R squared", "code": "df.select(F.regr_r2(\"sal\", \"id\")).show()", "output": "+----------------+\n|regr_r2(sal, id)|\n+----------------+\n|            0.25|\n+----------------+" },
+      { "name": "regr_avgx", "desc": "Mean of x", "code": "df.select(F.regr_avgx(\"sal\", \"id\")).show()", "output": "+------------------+\n|regr_avgx(sal, id)|\n+------------------+\n|               2.0|\n+------------------+" },
+      { "name": "regr_avgy", "desc": "Mean of y", "code": "df.select(F.regr_avgy(\"sal\", \"id\")).show()", "output": "+------------------+\n|regr_avgy(sal, id)|\n+------------------+\n|           75000.0|\n+------------------+" },
+      { "name": "regr_sxx", "desc": "Sum of squares x", "code": "df.select(F.regr_sxx(\"sal\", \"id\")).show()", "output": "+-----------------+\n|regr_sxx(sal, id)|\n+-----------------+\n|              2.0|\n+-----------------+" },
+      { "name": "regr_sxy", "desc": "Sum of products", "code": "df.select(F.regr_sxy(\"sal\", \"id\")).show()", "output": "+-----------------+\n|regr_sxy(sal, id)|\n+-----------------+\n|         -15000.0|\n+-----------------+" },
+      { "name": "regr_syy", "desc": "Sum of squares y", "code": "df.select(F.regr_syy(\"sal\", \"id\")).show()", "output": "+-----------------+\n|regr_syy(sal, id)|\n+-----------------+\n|            4.5E8|\n+-----------------+" },
+      { "name": "grouping", "desc": "Marks subtotal rows", "code": "df.cube('dept').agg(grouping('dept'), sum('sal'))" },
+      { "name": "grouping_id", "desc": "Grouping level id", "code": "df.cube('dept','name').agg(grouping_id(), sum('sal'))" },
+      { "name": "counter_diff", "desc": "Counter differences", "code": "counter_diff(col) computes increases of a monotonic counter; see API docs" }
+    ] },
+    { "name": "Window functions", "children": [
+      { "name": "row_number", "desc": "Unique sequence per partition", "code": "df.select(F.row_number().over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     1|\n|     1|\n|     2|\n+------+" },
+      { "name": "rank", "desc": "Ties share rank, leaves gaps", "code": "df.select(F.rank().over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     1|\n|     1|\n|     2|\n+------+" },
+      { "name": "dense_rank", "desc": "Ties share rank, no gaps", "code": "df.select(F.dense_rank().over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     1|\n|     1|\n|     2|\n+------+" },
+      { "name": "percent_rank", "desc": "Relative rank 0..1", "code": "df.select(F.percent_rank().over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   0.0|\n|   0.0|\n|   1.0|\n+------+" },
+      { "name": "cume_dist", "desc": "Cumulative distribution", "code": "df.select(F.cume_dist().over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   1.0|\n|   0.5|\n|   1.0|\n+------+" },
+      { "name": "ntile", "desc": "Split into N buckets", "code": "df.select(F.ntile(2).over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     1|\n|     1|\n|     2|\n+------+" },
+      { "name": "lag", "desc": "Previous row", "code": "df.select(F.lag(\"sal\", 1).over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n| 90000|\n+------+" },
+      { "name": "lead", "desc": "Next row", "code": "df.select(F.lead(\"sal\", 1).over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n| 75000|\n|  NULL|\n+------+" },
+      { "name": "nth_value", "desc": "Nth value in the frame", "code": "df.select(F.nth_value(\"name\", 2).over(w).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  Chen|\n+------+" }
+    ] },
+    { "name": "Arrays", "children": [
+      { "name": "array", "desc": "Build an array", "code": "df.select(F.array(F.lit(1), F.lit(2))).show()", "output": "+-----------+\n|array(1, 2)|\n+-----------+\n|     [1, 2]|\n|     [1, 2]|\n|     [1, 2]|\n+-----------+" },
+      { "name": "array_contains", "desc": "Membership test", "code": "df.select(F.array_contains(\"arr\", 2)).show()", "output": "+----------------------+\n|array_contains(arr, 2)|\n+----------------------+\n|                  true|\n|                  NULL|\n|                 false|\n+----------------------+" },
+      { "name": "array_position", "desc": "1-based position", "code": "df.select(F.array_position(\"arr\", 2)).show()", "output": "+----------------------+\n|array_position(arr, 2)|\n+----------------------+\n|                     2|\n|                     0|\n|                     0|\n+----------------------+" },
+      { "name": "element_at", "desc": "Item by 1-based index", "code": "df.select(F.element_at(F.array(F.lit(1), F.lit(2), F.lit(3)), -1)).show()", "output": "+------------------------------+\n|element_at(array(1, 2, 3), -1)|\n+------------------------------+\n|                             3|\n|                             3|\n|                             3|\n+------------------------------+" },
+      { "name": "try_element_at", "desc": "Null if out of range", "code": "df.select(F.try_element_at(\"arr\", F.lit(10))).show()", "output": "+-----------------------+\n|try_element_at(arr, 10)|\n+-----------------------+\n|                   NULL|\n|                   NULL|\n|                   NULL|\n+-----------------------+" },
+      { "name": "get", "desc": "Item by 0-based index", "code": "df.select(F.get(\"arr\", 0)).show()", "output": "+-----------+\n|get(arr, 0)|\n+-----------+\n|          1|\n|          4|\n|       NULL|\n+-----------+" },
+      { "name": "size", "desc": "Length", "code": "df.select(F.size(\"arr\")).show()", "output": "+---------+\n|size(arr)|\n+---------+\n|        3|\n|        3|\n|        0|\n+---------+" },
+      { "name": "array_size", "desc": "Length", "code": "df.select(F.array_size(\"arr\")).show()", "output": "+---------------+\n|array_size(arr)|\n+---------------+\n|              3|\n|              3|\n|              0|\n+---------------+" },
+      { "name": "cardinality", "desc": "Length", "code": "df.select(F.cardinality(\"arr\")).show()", "output": "+----------------+\n|cardinality(arr)|\n+----------------+\n|               3|\n|               3|\n|               0|\n+----------------+" },
+      { "name": "array_append", "desc": "Add at end", "code": "df.select(F.array_append(\"arr\", F.lit(9))).show()", "output": "+--------------------+\n|array_append(arr, 9)|\n+--------------------+\n|        [1, 2, 3, 9]|\n|     [4, NULL, 4, 9]|\n|                 [9]|\n+--------------------+" },
+      { "name": "array_prepend", "desc": "Add at start", "code": "df.select(F.array_prepend(\"arr\", F.lit(0))).show()", "output": "+---------------------+\n|array_prepend(arr, 0)|\n+---------------------+\n|         [0, 1, 2, 3]|\n|      [0, 4, NULL, 4]|\n|                  [0]|\n+---------------------+" },
+      { "name": "array_insert", "desc": "Insert at position", "code": "df.select(F.array_insert(\"arr\", 1, F.lit(7))).show()", "output": "+-----------------------+\n|array_insert(arr, 1, 7)|\n+-----------------------+\n|           [7, 1, 2, 3]|\n|        [7, 4, NULL, 4]|\n|                    [7]|\n+-----------------------+" },
+      { "name": "array_remove", "desc": "Remove value", "code": "df.select(F.array_remove(\"arr\", 4)).show()", "output": "+--------------------+\n|array_remove(arr, 4)|\n+--------------------+\n|           [1, 2, 3]|\n|              [NULL]|\n|                  []|\n+--------------------+" },
+      { "name": "array_compact", "desc": "Remove nulls", "code": "df.select(F.array_compact(\"arr\")).show()", "output": "+------------------+\n|array_compact(arr)|\n+------------------+\n|         [1, 2, 3]|\n|            [4, 4]|\n|                []|\n+------------------+" },
+      { "name": "array_distinct", "desc": "Unique items", "code": "df.select(F.array_distinct(\"arr\")).show()", "output": "+-------------------+\n|array_distinct(arr)|\n+-------------------+\n|          [1, 2, 3]|\n|          [4, NULL]|\n|                 []|\n+-------------------+" },
+      { "name": "array_union", "desc": "Union", "code": "df.select(F.array_union(\"arr\", \"arr2\")).show()", "output": "+----------------------+\n|array_union(arr, arr2)|\n+----------------------+\n|          [1, 2, 3, 4]|\n|             [4, NULL]|\n|                   [1]|\n+----------------------+" },
+      { "name": "array_intersect", "desc": "Intersection", "code": "df.select(F.array_intersect(\"arr\", \"arr2\")).show()", "output": "+--------------------------+\n|array_intersect(arr, arr2)|\n+--------------------------+\n|                       [3]|\n|                       [4]|\n|                        []|\n+--------------------------+" },
+      { "name": "array_except", "desc": "Difference", "code": "df.select(F.array_except(\"arr\", \"arr2\")).show()", "output": "+-----------------------+\n|array_except(arr, arr2)|\n+-----------------------+\n|                 [1, 2]|\n|                 [NULL]|\n|                     []|\n+-----------------------+" },
+      { "name": "arrays_overlap", "desc": "Any common item", "code": "df.select(F.arrays_overlap(\"arr\", \"arr2\")).show()", "output": "+-------------------------+\n|arrays_overlap(arr, arr2)|\n+-------------------------+\n|                     true|\n|                     true|\n|                    false|\n+-------------------------+" },
+      { "name": "array_join", "desc": "Array to string", "code": "df.select(F.array_join(\"arr\", \"-\")).show()", "output": "+------------------+\n|array_join(arr, -)|\n+------------------+\n|             1-2-3|\n|               4-4|\n|                  |\n+------------------+" },
+      { "name": "array_max", "desc": "Largest item", "code": "df.select(F.array_max(\"arr\")).show()", "output": "+--------------+\n|array_max(arr)|\n+--------------+\n|             3|\n|             4|\n|          NULL|\n+--------------+" },
+      { "name": "array_min", "desc": "Smallest item", "code": "df.select(F.array_min(\"arr\")).show()", "output": "+--------------+\n|array_min(arr)|\n+--------------+\n|             1|\n|             4|\n|          NULL|\n+--------------+" },
+      { "name": "array_repeat", "desc": "Repeat into array", "code": "df.select(F.array_repeat(F.lit(\"x\"), 3)).show()", "output": "+------------------+\n|array_repeat(x, 3)|\n+------------------+\n|         [x, x, x]|\n|         [x, x, x]|\n|         [x, x, x]|\n+------------------+" },
+      { "name": "array_sort", "desc": "Sort ascending, nulls last", "code": "df.select(F.array_sort(\"arr\").alias(\"result\")).show()", "output": "+------------+\n|      result|\n+------------+\n|   [1, 2, 3]|\n|[4, 4, NULL]|\n|          []|\n+------------+" },
+      { "name": "sort_array", "desc": "Sort either direction", "code": "df.select(F.sort_array(\"arr\", asc=False)).show()", "output": "+----------------------+\n|sort_array(arr, false)|\n+----------------------+\n|             [3, 2, 1]|\n|          [4, 4, NULL]|\n|                    []|\n+----------------------+" },
+      { "name": "shuffle", "desc": "Random order", "code": "df.select(F.shuffle(\"arr\", seed=F.lit(1))).show()", "output": "+------------+\n|shuffle(arr)|\n+------------+\n|   [2, 1, 3]|\n|[NULL, 4, 4]|\n|          []|\n+------------+" },
+      { "name": "slice", "desc": "Sub-array", "code": "df.select(F.slice(\"arr\", 1, 2)).show()", "output": "+----------------+\n|slice(arr, 1, 2)|\n+----------------+\n|          [1, 2]|\n|       [4, NULL]|\n|              []|\n+----------------+" },
+      { "name": "sequence", "desc": "Number or date series", "code": "df.select(F.sequence(F.lit(1), F.lit(9), F.lit(2))).show()", "output": "+-----------------+\n|sequence(1, 9, 2)|\n+-----------------+\n|  [1, 3, 5, 7, 9]|\n|  [1, 3, 5, 7, 9]|\n|  [1, 3, 5, 7, 9]|\n+-----------------+" },
+      { "name": "flatten", "desc": "Nested array to flat", "code": "df.select(F.flatten(F.array(\"arr\", \"arr2\"))).show()", "output": "+-------------------------+\n|flatten(array(arr, arr2))|\n+-------------------------+\n|          [1, 2, 3, 3, 4]|\n|          [4, NULL, 4, 4]|\n|                      [1]|\n+-------------------------+" },
+      { "name": "arrays_zip", "desc": "Zip into structs", "code": "df.select(F.arrays_zip(\"arr\", \"arr2\")).show()", "output": "+---------------------------------+\n|            arrays_zip(arr, arr2)|\n+---------------------------------+\n|      [{1, 3}, {2, 4}, {3, NULL}]|\n|[{4, 4}, {NULL, NULL}, {4, NULL}]|\n|                      [{NULL, 1}]|\n+---------------------------------+" },
+      { "name": "explode", "desc": "One row per item", "code": "df.select(F.explode(\"arr\")).show()", "output": "+---+\n|col|\n+---+\n|  1|\n|  2|\n|  3|\n+---+" },
+      { "name": "explode_outer", "desc": "Keeps rows with empty arrays", "code": "df.select(F.explode_outer(\"arr\")).show()", "output": "+---+\n|col|\n+---+\n|  1|\n|  2|\n|  3|\n+---+" },
+      { "name": "posexplode", "desc": "Item with position", "code": "df.select(F.posexplode(\"arr\")).show()", "output": "+---+---+\n|pos|col|\n+---+---+\n|  0|  1|\n|  1|  2|\n|  2|  3|\n+---+---+" },
+      { "name": "posexplode_outer", "desc": "Position, keeping empties", "code": "df.select(F.posexplode_outer(\"arr\")).show()", "output": "+---+---+\n|pos|col|\n+---+---+\n|  0|  1|\n|  1|  2|\n|  2|  3|\n+---+---+" },
+      { "name": "inline", "desc": "Array of structs to rows", "code": "df.select(F.inline(F.array(F.struct(F.lit(1).alias(\"a\"))))).show()", "output": "+---+\n|  a|\n+---+\n|  1|\n|  1|\n|  1|\n+---+" },
+      { "name": "inline_outer", "desc": "Same, keeping empties", "code": "df.select(F.inline_outer(F.array(F.struct(F.lit(1).alias(\"a\"))))).show()", "output": "+---+\n|  a|\n+---+\n|  1|\n|  1|\n|  1|\n+---+" },
+      { "name": "stack", "desc": "Columns into rows", "code": "df.select(F.stack(F.lit(2), F.lit(\"a\"), F.lit(1), F.lit(\"b\"), F.lit(2))).show()", "output": "+----+----+\n|col0|col1|\n+----+----+\n|   a|   1|\n|   b|   2|\n|   a|   1|\n+----+----+" }
+    ] },
+    { "name": "Higher-order functions", "children": [
+      { "name": "transform", "desc": "Map over array", "code": "df.select(F.transform(\"arr\", lambda x: x * 10).alias(\"result\")).show()", "output": "+--------------+\n|        result|\n+--------------+\n|  [10, 20, 30]|\n|[40, NULL, 40]|\n|            []|\n+--------------+" },
+      { "name": "filter", "desc": "Keep matching items", "code": "df.select(F.filter(\"arr\", lambda x: x > 1).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|[2, 3]|\n|[4, 4]|\n|    []|\n+------+" },
+      { "name": "aggregate", "desc": "Fold an array", "code": "df.select(F.aggregate(\"arr2\", F.lit(0), lambda a, x: a + x).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     7|\n|     4|\n|     1|\n+------+" },
+      { "name": "reduce", "desc": "Fold an array", "code": "df.select(F.reduce(\"arr2\", F.lit(0), lambda a, x: a + x).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     7|\n|     4|\n|     1|\n+------+" },
+      { "name": "exists", "desc": "Any item matches", "code": "df.select(F.exists(\"arr\", lambda x: x == 2).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  true|\n|  NULL|\n| false|\n+------+" },
+      { "name": "forall", "desc": "All items match", "code": "df.select(F.forall(\"arr\", lambda x: x > 0).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  true|\n|  NULL|\n|  true|\n+------+" },
+      { "name": "zip_with", "desc": "Combine two arrays", "code": "df.select(F.zip_with(\"arr2\", \"arr2\", lambda a, b: a * b).alias(\"result\")).show()", "output": "+-------+\n| result|\n+-------+\n|[9, 16]|\n|   [16]|\n|    [1]|\n+-------+" },
+      { "name": "map_filter", "desc": "Filter map entries", "code": "df.select(F.map_filter(\"m\", lambda k, v: v > 1).alias(\"result\")).show()", "output": "+--------+\n|  result|\n+--------+\n|{b -> 2}|\n|{b -> 2}|\n|{b -> 2}|\n+--------+" },
+      { "name": "map_zip_with", "desc": "Combine two maps", "code": "df.select(F.map_zip_with(\"m\", \"m\", lambda k, a, b: a + b).alias(\"result\")).show()", "output": "+----------------+\n|          result|\n+----------------+\n|{a -> 2, b -> 4}|\n|{a -> 2, b -> 4}|\n|{a -> 2, b -> 4}|\n+----------------+" },
+      { "name": "transform_keys", "desc": "Rename map keys", "code": "df.select(F.transform_keys(\"m\", lambda k, v: F.upper(k)).alias(\"result\")).show()", "output": "+----------------+\n|          result|\n+----------------+\n|{A -> 1, B -> 2}|\n|{A -> 1, B -> 2}|\n|{A -> 1, B -> 2}|\n+----------------+" },
+      { "name": "transform_values", "desc": "Change map values", "code": "df.select(F.transform_values(\"m\", lambda k, v: v * 100).alias(\"result\")).show()", "output": "+--------------------+\n|              result|\n+--------------------+\n|{a -> 100, b -> 200}|\n|{a -> 100, b -> 200}|\n|{a -> 100, b -> 200}|\n+--------------------+" }
+    ] },
+    { "name": "Maps and structs", "children": [
+      { "name": "create_map", "desc": "Build a map", "code": "df.select(F.create_map(F.lit(\"k\"), \"name\")).show()", "output": "+------------+\n|map(k, name)|\n+------------+\n| {k -> Asha}|\n|{k -> Bilal}|\n| {k -> Chen}|\n+------------+" },
+      { "name": "map_from_arrays", "desc": "Map from two arrays", "code": "df.select(F.map_from_arrays(F.array(F.lit(\"a\")), F.array(F.lit(1))).alias(\"result\")).show()", "output": "+--------+\n|  result|\n+--------+\n|{a -> 1}|\n|{a -> 1}|\n|{a -> 1}|\n+--------+" },
+      { "name": "map_from_entries", "desc": "Map from pairs", "code": "df.select(F.map_from_entries(F.array(F.struct(F.lit(\"k\"), F.lit(1)))).alias(\"result\")).show()", "output": "+--------+\n|  result|\n+--------+\n|{k -> 1}|\n|{k -> 1}|\n|{k -> 1}|\n+--------+" },
+      { "name": "str_to_map", "desc": "Parse text to map", "code": "df.select(F.str_to_map(F.lit(\"a:1,b:2\"))).show()", "output": "+-------------------------+\n|str_to_map(a:1,b:2, ,, :)|\n+-------------------------+\n|         {a -> 1, b -> 2}|\n|         {a -> 1, b -> 2}|\n|         {a -> 1, b -> 2}|\n+-------------------------+" },
+      { "name": "map_keys", "desc": "Keys", "code": "df.select(F.map_keys(\"m\")).show()", "output": "+-----------+\n|map_keys(m)|\n+-----------+\n|     [a, b]|\n|     [a, b]|\n|     [a, b]|\n+-----------+" },
+      { "name": "map_values", "desc": "Values", "code": "df.select(F.map_values(\"m\")).show()", "output": "+-------------+\n|map_values(m)|\n+-------------+\n|       [1, 2]|\n|       [1, 2]|\n|       [1, 2]|\n+-------------+" },
+      { "name": "map_entries", "desc": "Pairs as structs", "code": "df.select(F.map_entries(\"m\")).show()", "output": "+----------------+\n|  map_entries(m)|\n+----------------+\n|[{a, 1}, {b, 2}]|\n|[{a, 1}, {b, 2}]|\n|[{a, 1}, {b, 2}]|\n+----------------+" },
+      { "name": "map_concat", "desc": "Merge maps", "code": "df.select(F.map_concat(\"m\", F.create_map(F.lit(\"z\"), F.lit(26)))).show()", "output": "+-------------------------+\n|map_concat(m, map(z, 26))|\n+-------------------------+\n|{a -> 1, b -> 2, z -> 26}|\n|{a -> 1, b -> 2, z -> 26}|\n|{a -> 1, b -> 2, z -> 26}|\n+-------------------------+" },
+      { "name": "map_contains_key", "desc": "Key test", "code": "df.select(F.map_contains_key(\"m\", \"a\")).show()", "output": "+----------------------+\n|map_contains_key(m, a)|\n+----------------------+\n|                  true|\n|                  true|\n|                  true|\n+----------------------+" },
+      { "name": "struct", "desc": "Build a struct", "code": "df.select(F.struct(\"id\", \"name\")).show()", "output": "+----------------+\n|struct(id, name)|\n+----------------+\n|       {1, Asha}|\n|      {2, Bilal}|\n|       {3, Chen}|\n+----------------+" },
+      { "name": "named_struct", "desc": "Struct with field names", "code": "df.select(F.named_struct(F.lit(\"x\"), \"id\")).show()", "output": "+-------------------+\n|named_struct(x, id)|\n+-------------------+\n|                {1}|\n|                {2}|\n|                {3}|\n+-------------------+" }
+    ] },
+    { "name": "JSON, CSV and XML", "children": [
+      { "name": "get_json_object", "desc": "Extract by JSONPath", "code": "df.select(F.get_json_object(\"js\", \"$.user.id\")).show()", "output": "+------------------------------+\n|get_json_object(js, $.user.id)|\n+------------------------------+\n|                             7|\n|                             7|\n|                             7|\n+------------------------------+" },
+      { "name": "json_tuple", "desc": "Extract several keys", "code": "df.select(F.json_tuple(\"js\", \"user\", \"tags\")).show()", "output": "+--------+---------+\n|      c0|       c1|\n+--------+---------+\n|{\"id\":7}|[\"a\",\"b\"]|\n|{\"id\":7}|[\"a\",\"b\"]|\n|{\"id\":7}|[\"a\",\"b\"]|\n+--------+---------+" },
+      { "name": "from_json", "desc": "Parse to struct", "code": "df.select(F.from_json(\"js\", \"user STRUCT<id: INT>, tags ARRAY<STRING>\")).show()", "output": "+-------------+\n|from_json(js)|\n+-------------+\n|{{7}, [a, b]}|\n|{{7}, [a, b]}|\n|{{7}, [a, b]}|\n+-------------+" },
+      { "name": "to_json", "desc": "Struct to JSON", "code": "df.select(F.to_json(F.struct(\"id\", \"name\"))).show()", "output": "+-------------------------+\n|to_json(struct(id, name))|\n+-------------------------+\n|   {\"id\":1,\"name\":\"Asha\"}|\n|  {\"id\":2,\"name\":\"Bilal\"}|\n|   {\"id\":3,\"name\":\"Chen\"}|\n+-------------------------+" },
+      { "name": "schema_of_json", "desc": "Infer schema", "code": "df.select(F.schema_of_json(F.lit('{\"a\":1}'))).show()", "output": "+-----------------------+\n|schema_of_json({\"a\":1})|\n+-----------------------+\n|      STRUCT<a: BIGINT>|\n|      STRUCT<a: BIGINT>|\n|      STRUCT<a: BIGINT>|\n+-----------------------+" },
+      { "name": "json_array_length", "desc": "Array length", "code": "df.select(F.json_array_length(F.lit(\"[1,2,3]\"))).show()", "output": "+--------------------------+\n|json_array_length([1,2,3])|\n+--------------------------+\n|                         3|\n|                         3|\n|                         3|\n+--------------------------+" },
+      { "name": "json_object_keys", "desc": "Top-level keys", "code": "df.select(F.json_object_keys(\"js\")).show()", "output": "+--------------------+\n|json_object_keys(js)|\n+--------------------+\n|        [user, tags]|\n|        [user, tags]|\n|        [user, tags]|\n+--------------------+" },
+      { "name": "from_csv", "desc": "Parse CSV text", "code": "df.select(F.from_csv(F.lit(\"1,abc\"), \"a INT, b STRING\")).show()", "output": "+---------------+\n|from_csv(1,abc)|\n+---------------+\n|       {1, abc}|\n|       {1, abc}|\n|       {1, abc}|\n+---------------+" },
+      { "name": "to_csv", "desc": "Struct to CSV", "code": "df.select(F.to_csv(F.struct(\"id\", \"name\"))).show()", "output": "+------------------------+\n|to_csv(struct(id, name))|\n+------------------------+\n|                  1,Asha|\n|                 2,Bilal|\n|                  3,Chen|\n+------------------------+" },
+      { "name": "schema_of_csv", "desc": "Infer schema", "code": "df.select(F.schema_of_csv(F.lit(\"1,abc\"))).show()", "output": "+-----------------------------+\n|         schema_of_csv(1,abc)|\n+-----------------------------+\n|STRUCT<_c0: INT, _c1: STRING>|\n|STRUCT<_c0: INT, _c1: STRING>|\n|STRUCT<_c0: INT, _c1: STRING>|\n+-----------------------------+" },
+      { "name": "from_xml", "desc": "Parse XML text", "code": "df.select(F.from_xml(F.lit(\"<p><a>1</a></p>\"), \"a INT\")).show()", "output": "+-------------------------+\n|from_xml(<p><a>1</a></p>)|\n+-------------------------+\n|                      {1}|\n|                      {1}|\n|                      {1}|\n+-------------------------+" },
+      { "name": "to_xml", "desc": "Struct to XML", "code": "df.select(F.to_xml(F.struct(\"id\", \"name\"))).show()", "output": "+-----------------------------------------------------+\n|                             to_xml(struct(id, name))|\n+-----------------------------------------------------+\n| <ROW>\\n    <id>1</id>\\n    <name>Asha</name>\\n</ROW>|\n|<ROW>\\n    <id>2</id>\\n    <name>Bilal</name>\\n</ROW>|\n| <ROW>\\n    <id>3</id>\\n    <name>Chen</name>\\n</ROW>|\n+-----------------------------------------------------+" },
+      { "name": "schema_of_xml", "desc": "Infer schema", "code": "df.select(F.schema_of_xml(F.lit(\"<p><a>1</a></p>\"))).show()", "output": "+------------------------------+\n|schema_of_xml(<p><a>1</a></p>)|\n+------------------------------+\n|             STRUCT<a: BIGINT>|\n|             STRUCT<a: BIGINT>|\n|             STRUCT<a: BIGINT>|\n+------------------------------+" },
+      { "name": "xpath", "desc": "XPath to array", "code": "df.select(F.xpath(F.lit(\"<a><b>1</b><b>2</b></a>\"), F.lit(\"a/b/text()\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|[1, 2]|\n|[1, 2]|\n|[1, 2]|\n+------+" },
+      { "name": "xpath_string", "desc": "XPath string", "code": "df.select(F.xpath_string(F.lit(\"<a><b>x</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     x|\n|     x|\n|     x|\n+------+" },
+      { "name": "xpath_int", "desc": "XPath int", "code": "df.select(F.xpath_int(F.lit(\"<a><b>5</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     5|\n|     5|\n|     5|\n+------+" },
+      { "name": "xpath_long", "desc": "XPath long", "code": "df.select(F.xpath_long(F.lit(\"<a><b>5</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     5|\n|     5|\n|     5|\n+------+" },
+      { "name": "xpath_short", "desc": "XPath short", "code": "df.select(F.xpath_short(F.lit(\"<a><b>5</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     5|\n|     5|\n|     5|\n+------+" },
+      { "name": "xpath_float", "desc": "XPath float", "code": "df.select(F.xpath_float(F.lit(\"<a><b>1.5</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   1.5|\n|   1.5|\n|   1.5|\n+------+" },
+      { "name": "xpath_double", "desc": "XPath double", "code": "df.select(F.xpath_double(F.lit(\"<a><b>1.5</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   1.5|\n|   1.5|\n|   1.5|\n+------+" },
+      { "name": "xpath_number", "desc": "XPath number", "code": "df.select(F.xpath_number(F.lit(\"<a><b>1.5</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   1.5|\n|   1.5|\n|   1.5|\n+------+" },
+      { "name": "xpath_boolean", "desc": "XPath existence", "code": "df.select(F.xpath_boolean(F.lit(\"<a><b>1</b></a>\"), F.lit(\"a/b\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  true|\n|  true|\n|  true|\n+------+" }
+    ] },
+    { "name": "Variant (semi-structured)", "children": [
+      { "name": "parse_json", "desc": "JSON text to VARIANT", "code": "df.select(F.parse_json(\"js\")).show()", "output": "+----------------------------------+\n|                    parse_json(js)|\n+----------------------------------+\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n+----------------------------------+" },
+      { "name": "try_parse_json", "desc": "Null on bad JSON", "code": "df.select(F.try_parse_json(F.lit(\"{bad\"))).show()", "output": "+--------------------+\n|try_parse_json({bad)|\n+--------------------+\n|                NULL|\n|                NULL|\n|                NULL|\n+--------------------+" },
+      { "name": "variant_get", "desc": "Typed extract", "code": "df.select(F.variant_get(F.parse_json(\"js\"), \"$.user.id\", \"int\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     7|\n|     7|\n|     7|\n+------+" },
+      { "name": "try_variant_get", "desc": "Null if cast fails", "code": "df.select(F.try_variant_get(F.parse_json(\"js\"), \"$.user\", \"int\").alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "is_variant_null", "desc": "JSON null test", "code": "df.select(F.is_variant_null(F.parse_json(F.lit(\"null\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  true|\n|  true|\n|  true|\n+------+" },
+      { "name": "is_valid_variant", "desc": "Validity check", "code": "df.select(F.is_valid_variant(F.parse_json(\"js\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  true|\n|  true|\n|  true|\n+------+" },
+      { "name": "schema_of_variant", "desc": "Variant schema", "code": "df.select(F.schema_of_variant(F.parse_json(\"js\")).alias(\"result\")).show()", "output": "+-----------------------------------------------------+\n|                                               result|\n+-----------------------------------------------------+\n|OBJECT<tags: ARRAY<STRING>, user: OBJECT<id: BIGINT>>|\n|OBJECT<tags: ARRAY<STRING>, user: OBJECT<id: BIGINT>>|\n|OBJECT<tags: ARRAY<STRING>, user: OBJECT<id: BIGINT>>|\n+-----------------------------------------------------+" },
+      { "name": "schema_of_variant_agg", "desc": "Merged schema of a column", "code": "df.select(F.schema_of_variant_agg(F.parse_json(\"js\")).alias(\"result\")).show()", "output": "+-----------------------------------------------------+\n|                                               result|\n+-----------------------------------------------------+\n|OBJECT<tags: ARRAY<STRING>, user: OBJECT<id: BIGINT>>|\n+-----------------------------------------------------+" },
+      { "name": "to_variant_object", "desc": "Struct to VARIANT", "code": "df.select(F.to_variant_object(F.struct(\"id\", \"name\")).alias(\"result\")).show()", "output": "+-----------------------+\n|                 result|\n+-----------------------+\n| {\"id\":1,\"name\":\"Asha\"}|\n|{\"id\":2,\"name\":\"Bilal\"}|\n| {\"id\":3,\"name\":\"Chen\"}|\n+-----------------------+" },
+      { "name": "variant_insert", "desc": "Insert a field", "code": "df.select(F.variant_insert(F.parse_json(\"js\"), \"$.n\", F.lit(1)).alias(\"result\")).show()", "output": "+----------------------------------------+\n|                                  result|\n+----------------------------------------+\n|{\"n\":1,\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n|{\"n\":1,\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n|{\"n\":1,\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n+----------------------------------------+" },
+      { "name": "try_variant_insert", "desc": "Null on failure", "code": "df.select(F.try_variant_insert(F.parse_json(\"js\"), \"$.n\", F.lit(1)).alias(\"result\")).show()", "output": "+----------------------------------------+\n|                                  result|\n+----------------------------------------+\n|{\"n\":1,\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n|{\"n\":1,\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n|{\"n\":1,\"tags\":[\"a\",\"b\"],\"user\":{\"id\":7}}|\n+----------------------------------------+" },
+      { "name": "variant_set", "desc": "Set a value", "code": "df.select(F.variant_set(F.parse_json(\"js\"), \"$.user.id\", F.lit(8)).alias(\"result\")).show()", "output": "+----------------------------------+\n|                            result|\n+----------------------------------+\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":8}}|\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":8}}|\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":8}}|\n+----------------------------------+" },
+      { "name": "try_variant_set", "desc": "Null on failure", "code": "df.select(F.try_variant_set(F.parse_json(\"js\"), \"$.user.id\", F.lit(8)).alias(\"result\")).show()", "output": "+----------------------------------+\n|                            result|\n+----------------------------------+\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":8}}|\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":8}}|\n|{\"tags\":[\"a\",\"b\"],\"user\":{\"id\":8}}|\n+----------------------------------+" },
+      { "name": "variant_delete", "desc": "Remove a field", "code": "df.select(F.variant_delete(F.parse_json(\"js\"), \"$.tags\").alias(\"result\")).show()", "output": "+-----------------+\n|           result|\n+-----------------+\n|{\"user\":{\"id\":7}}|\n|{\"user\":{\"id\":7}}|\n|{\"user\":{\"id\":7}}|\n+-----------------+" },
+      { "name": "variant_array_append", "desc": "Append to array", "code": "df.select(F.variant_array_append(F.parse_json(\"js\"), \"$.tags\", F.lit(\"c\")).alias(\"result\")).show()", "output": "+--------------------------------------+\n|                                result|\n+--------------------------------------+\n|{\"tags\":[\"a\",\"b\",\"c\"],\"user\":{\"id\":7}}|\n|{\"tags\":[\"a\",\"b\",\"c\"],\"user\":{\"id\":7}}|\n|{\"tags\":[\"a\",\"b\",\"c\"],\"user\":{\"id\":7}}|\n+--------------------------------------+" },
+      { "name": "try_variant_array_append", "desc": "Null on failure", "code": "df.select(F.try_variant_array_append(F.parse_json(\"js\"), \"$.tags\", F.lit(\"c\")).alias(\"result\")).show()", "output": "+--------------------------------------+\n|                                result|\n+--------------------------------------+\n|{\"tags\":[\"a\",\"b\",\"c\"],\"user\":{\"id\":7}}|\n|{\"tags\":[\"a\",\"b\",\"c\"],\"user\":{\"id\":7}}|\n|{\"tags\":[\"a\",\"b\",\"c\"],\"user\":{\"id\":7}}|\n+--------------------------------------+" },
+      { "name": "variant_strip_nulls", "desc": "Drop null fields", "code": "df.select(F.variant_strip_nulls(F.parse_json(F.lit('{\"a\":null,\"b\":1}'))).alias(\"result\")).show()", "output": "+-------+\n| result|\n+-------+\n|{\"b\":1}|\n|{\"b\":1}|\n|{\"b\":1}|\n+-------+" }
+    ] },
+    { "name": "System and metadata", "children": [
+      { "name": "monotonically_increasing_id", "desc": "Unique, not consecutive, ids", "code": "df.select(F.monotonically_increasing_id()).show()", "output": "+-----------------------------+\n|monotonically_increasing_id()|\n+-----------------------------+\n|                            0|\n|                   8589934592|\n|                   8589934593|\n+-----------------------------+" },
+      { "name": "spark_partition_id", "desc": "Partition of the row", "code": "df.select(F.spark_partition_id()).show()", "output": "+--------------------+\n|SPARK_PARTITION_ID()|\n+--------------------+\n|                   0|\n|                   1|\n|                   1|\n+--------------------+" },
+      { "name": "input_file_name", "desc": "Source file", "code": "df.select(F.input_file_name()).show()", "output": "+-----------------+\n|input_file_name()|\n+-----------------+\n|                 |\n|                 |\n|                 |\n+-----------------+" },
+      { "name": "input_file_block_start", "desc": "Block offset", "code": "df.select(F.input_file_block_start()).show()", "output": "+------------------------+\n|input_file_block_start()|\n+------------------------+\n|                      -1|\n|                      -1|\n|                      -1|\n+------------------------+" },
+      { "name": "input_file_block_length", "desc": "Block length", "code": "df.select(F.input_file_block_length()).show()", "output": "+-------------------------+\n|input_file_block_length()|\n+-------------------------+\n|                       -1|\n|                       -1|\n|                       -1|\n+-------------------------+" },
+      { "name": "current_catalog", "desc": "Catalog name", "code": "df.select(F.current_catalog()).show()", "output": "+-----------------+\n|current_catalog()|\n+-----------------+\n|    spark_catalog|\n|    spark_catalog|\n|    spark_catalog|\n+-----------------+" },
+      { "name": "current_database", "desc": "Database name", "code": "df.select(F.current_database()).show()", "output": "+----------------+\n|current_schema()|\n+----------------+\n|         default|\n|         default|\n|         default|\n+----------------+" },
+      { "name": "current_schema", "desc": "Schema name", "code": "df.select(F.current_schema()).show()", "output": "+----------------+\n|current_schema()|\n+----------------+\n|         default|\n|         default|\n|         default|\n+----------------+" },
+      { "name": "current_path", "desc": "SQL resolution path", "code": "df.select(F.current_path()).show()", "output": "+---------------------------------------------------+\n|                                     current_path()|\n+---------------------------------------------------+\n|system.builtin,system.session,spark_catalog.default|\n|system.builtin,system.session,spark_catalog.default|\n|system.builtin,system.session,spark_catalog.default|\n+---------------------------------------------------+" },
+      { "name": "current_user", "desc": "Spark user", "code": "df.select(F.current_user()).show()", "output": "+--------------+\n|current_user()|\n+--------------+\n|          root|\n|          root|\n|          root|\n+--------------+" },
+      { "name": "user", "desc": "Spark user", "code": "df.select(F.user()).show()", "output": "+------+\n|user()|\n+------+\n|  root|\n|  root|\n|  root|\n+------+" },
+      { "name": "session_user", "desc": "Spark user", "code": "df.select(F.session_user()).show()", "output": "+--------------+\n|session_user()|\n+--------------+\n|          root|\n|          root|\n|          root|\n+--------------+" },
+      { "name": "version", "desc": "Spark build", "code": "df.select(F.version()).show()", "output": "+----------------------------------------------+\n|                                     version()|\n+----------------------------------------------+\n|4.3.0 98bc0212c94705434471627068f41e374ccab143|\n|4.3.0 98bc0212c94705434471627068f41e374ccab143|\n|4.3.0 98bc0212c94705434471627068f41e374ccab143|\n+----------------------------------------------+" },
+      { "name": "reflect", "desc": "Call a JVM static method", "code": "df.select(F.reflect(F.lit(\"java.lang.Math\"), F.lit(\"abs\"), F.lit(-5)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     5|\n|     5|\n|     5|\n+------+" },
+      { "name": "java_method", "desc": "Call a JVM static method", "code": "df.select(F.java_method(F.lit(\"java.lang.Math\"), F.lit(\"abs\"), F.lit(-5)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     5|\n|     5|\n|     5|\n+------+" },
+      { "name": "try_reflect", "desc": "Null on exception", "code": "df.select(F.try_reflect(F.lit(\"java.lang.Integer\"), F.lit(\"parseInt\"), F.lit(\"x\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  NULL|\n|  NULL|\n|  NULL|\n+------+" },
+      { "name": "uuid", "desc": "Random UUID", "code": "df.select(F.expr(\"uuid()\")).show()", "output": "+------------------------------------+\n|                              uuid()|\n+------------------------------------+\n|9339a999-6403-4581-948e-d8cf83efa9fd|\n|0611a37c-f593-49f3-a630-887ebee23159|\n|a5c8b394-69a5-43ba-aecd-60063e7495b1|\n+------------------------------------+" }
+    ] },
+    { "name": "Sketches, bitmaps and vectors", "children": [
+      { "name": "hll_sketch_agg", "desc": "HyperLogLog sketch", "code": "df.select(F.hll_sketch_estimate(F.hll_sketch_agg(\"dept\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     2|\n+------+" },
+      { "name": "hll_union_agg", "desc": "Merge sketches", "code": "hll_union_agg(sketch_col) merges stored sketches across groups" },
+      { "name": "hll_union", "desc": "Union two sketches", "code": "df.select(F.hll_sketch_estimate(F.hll_union(F.expr(\"hll_sketch_agg(id) over ()\"), F.expr(\"hll_sketch_agg(sal) over ()\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     6|\n|     6|\n|     6|\n+------+" },
+      { "name": "theta_sketch_agg", "desc": "Theta sketch for set maths", "code": "df.select(F.theta_sketch_estimate(F.theta_sketch_agg(\"dept\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     2|\n+------+" },
+      { "name": "theta_union_agg", "desc": "Merge theta sketches", "code": "theta_union_agg(sketch_col) merges stored theta sketches" },
+      { "name": "theta_intersection_agg", "desc": "Intersect sketches", "code": "theta_intersection_agg(sketch_col) intersects stored sketches" },
+      { "name": "theta_union", "desc": "Union", "code": "df.select(F.theta_sketch_estimate(F.theta_union(F.expr(\"theta_sketch_agg(id) over ()\"), F.expr(\"theta_sketch_agg(sal) over ()\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     6|\n|     6|\n|     6|\n+------+" },
+      { "name": "theta_intersection", "desc": "Intersection", "code": "df.select(F.theta_sketch_estimate(F.theta_intersection(F.expr(\"theta_sketch_agg(id) over ()\"), F.expr(\"theta_sketch_agg(id) over ()\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n|     3|\n|     3|\n+------+" },
+      { "name": "theta_difference", "desc": "Difference", "code": "df.select(F.theta_sketch_estimate(F.theta_difference(F.expr(\"theta_sketch_agg(id) over ()\"), F.expr(\"theta_sketch_agg(sal) over ()\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n|     3|\n|     3|\n+------+" },
+      { "name": "kll_sketch_agg_bigint", "desc": "Quantile sketch for integers", "code": "df.select(F.kll_sketch_get_quantile_bigint(F.kll_sketch_agg_bigint(\"sal\"), F.lit(0.5)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n| 75000|\n+------+" },
+      { "name": "kll_sketch_agg_double", "desc": "Quantile sketch for doubles", "code": "df.select(F.kll_sketch_get_quantile_double(F.kll_sketch_agg_double(\"x\"), F.lit(0.5)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   0.5|\n+------+" },
+      { "name": "kll_sketch_agg_float", "desc": "Quantile sketch for floats", "code": "df.select(F.kll_sketch_get_quantile_float(F.kll_sketch_agg_float(F.col(\"x\").cast(\"float\")), F.lit(0.5)).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   0.5|\n+------+" },
+      { "name": "bitmap_bit_position", "desc": "Bit position of a value", "code": "df.select(F.bitmap_bit_position(\"id\")).show()", "output": "+-----------------------+\n|bitmap_bit_position(id)|\n+-----------------------+\n|                      0|\n|                      1|\n|                      2|\n+-----------------------+" },
+      { "name": "bitmap_bucket_number", "desc": "Bucket of a value", "code": "df.select(F.bitmap_bucket_number(\"id\")).show()", "output": "+------------------------+\n|bitmap_bucket_number(id)|\n+------------------------+\n|                       1|\n|                       1|\n|                       1|\n+------------------------+" },
+      { "name": "bitmap_construct_agg", "desc": "Exact distinct via bitmaps", "code": "df.select(F.bitmap_count(F.bitmap_construct_agg(F.bitmap_bit_position(\"id\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n+------+" },
+      { "name": "bitmap_or_agg", "desc": "OR of bitmaps", "code": "bitmap_or_agg(bitmap_col) merges bitmaps" },
+      { "name": "bitmap_and_agg", "desc": "AND of bitmaps", "code": "bitmap_and_agg(bitmap_col) intersects bitmaps" },
+      { "name": "vector_cosine_similarity", "desc": "Embedding similarity", "code": "df.select(F.vector_cosine_similarity(F.array(F.lit(1.0).cast(\"float\"), F.lit(0.0).cast(\"float\")), F.array(F.lit(1.0).cast(\"float\"), F.lit(1.0).cast(\"float\"))).alias(\"result\")).show()", "output": "+----------+\n|    result|\n+----------+\n|0.70710677|\n|0.70710677|\n|0.70710677|\n+----------+" },
+      { "name": "vector_inner_product", "desc": "Dot product", "code": "df.select(F.vector_inner_product(F.array(F.lit(1.0).cast(\"float\"), F.lit(2.0).cast(\"float\")), F.array(F.lit(3.0).cast(\"float\"), F.lit(4.0).cast(\"float\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  11.0|\n|  11.0|\n|  11.0|\n+------+" },
+      { "name": "vector_l2_distance", "desc": "Euclidean distance", "code": "df.select(F.vector_l2_distance(F.array(F.lit(0.0).cast(\"float\"), F.lit(0.0).cast(\"float\")), F.array(F.lit(3.0).cast(\"float\"), F.lit(4.0).cast(\"float\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   5.0|\n|   5.0|\n|   5.0|\n+------+" },
+      { "name": "vector_norm", "desc": "Vector length", "code": "df.select(F.vector_norm(F.array(F.lit(3.0).cast(\"float\"), F.lit(4.0).cast(\"float\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   5.0|\n|   5.0|\n|   5.0|\n+------+" },
+      { "name": "vector_normalize", "desc": "Unit vector", "code": "df.select(F.vector_normalize(F.array(F.lit(3.0).cast(\"float\"), F.lit(4.0).cast(\"float\"))).alias(\"result\")).show()", "output": "+----------+\n|    result|\n+----------+\n|[0.6, 0.8]|\n|[0.6, 0.8]|\n|[0.6, 0.8]|\n+----------+" },
+      { "name": "vector_sum", "desc": "Sum of vectors", "code": "vector_sum(vector_col) adds vectors element-wise across rows" },
+      { "name": "vector_avg", "desc": "Mean vector", "code": "vector_avg(vector_col) averages vectors across rows" }
+    ] },
+    { "name": "Spatial and UDF helpers", "children": [
+      { "name": "st_geomfromwkb", "desc": "Geometry from WKB", "code": "df.select(F.hex(F.st_asbinary(F.st_geomfromwkb(F.unhex(F.lit(\"0101000000000000000000F03F0000000000000040\"))))).alias(\"result\")).show()", "output": "+------------------------------------------+\n|                                    result|\n+------------------------------------------+\n|0101000000000000000000F03F0000000000000040|\n|0101000000000000000000F03F0000000000000040|\n|0101000000000000000000F03F0000000000000040|\n+------------------------------------------+" },
+      { "name": "st_asbinary", "desc": "Back to WKB", "code": "df.select(F.hex(F.st_asbinary(F.st_geogfromwkb(F.unhex(F.lit(\"0101000000000000000000F03F0000000000000040\"))))).alias(\"result\")).show()", "output": "+------------------------------------------+\n|                                    result|\n+------------------------------------------+\n|0101000000000000000000F03F0000000000000040|\n|0101000000000000000000F03F0000000000000040|\n|0101000000000000000000F03F0000000000000040|\n+------------------------------------------+" },
+      { "name": "st_geogfromwkb", "desc": "Geography from WKB", "code": "df.select(F.st_srid(F.st_geogfromwkb(F.unhex(F.lit(\"0101000000000000000000F03F0000000000000040\")))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  4326|\n|  4326|\n|  4326|\n+------+" },
+      { "name": "st_srid", "desc": "Spatial reference id", "code": "df.select(F.st_srid(F.st_geomfromwkb(F.unhex(F.lit(\"0101000000000000000000F03F0000000000000040\")))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     0|\n|     0|\n|     0|\n+------+" },
+      { "name": "st_setsrid", "desc": "Change SRID", "code": "df.select(F.st_srid(F.st_setsrid(F.st_geomfromwkb(F.unhex(F.lit(\"0101000000000000000000F03F0000000000000040\"))), F.lit(4326))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|  4326|\n|  4326|\n|  4326|\n+------+" },
+      { "name": "udf", "desc": "Row-at-a-time Python function", "code": "df.select(F.udf(lambda s: s[::-1])(\"name\")).show()", "output": "+--------------+\n|<lambda>(name)|\n+--------------+\n|          ahsA|\n|         laliB|\n|          nehC|\n+--------------+" },
+      { "name": "pandas_udf", "desc": "Vectorised UDF", "code": "@pandas_udf('double') def f(s: pd.Series) -> pd.Series: ..." },
+      { "name": "arrow_udf", "desc": "Arrow-native UDF", "code": "@arrow_udf('bigint') def f(a: pa.Array) -> pa.Array: ..." },
+      { "name": "udtf", "desc": "Table function", "code": "@udtf(returnType='w: string') class Split: def eval(self, s): ..." }
+    ] },
+    { "name": "Partition transforms (writeTo / Iceberg style tables)", "children": [
+      { "name": "years", "desc": "Partition by year", "code": "df.writeTo('cat.db.t').partitionedBy(F.years('ts')).create()" },
+      { "name": "months", "desc": "Partition by month", "code": "df.writeTo('cat.db.t').partitionedBy(F.months('ts')).create()" },
+      { "name": "days", "desc": "Partition by day", "code": "df.writeTo('cat.db.t').partitionedBy(F.days('ts')).create()" },
+      { "name": "hours", "desc": "Partition by hour", "code": "df.writeTo('cat.db.t').partitionedBy(F.hours('ts')).create()" },
+      { "name": "bucket", "desc": "Hash bucketing", "code": "df.writeTo('cat.db.t').partitionedBy(F.bucket(16, 'id')).create()" }
+    ] },
+    { "name": "Sketch readers, tuple sketches and aliases", "children": [
+      { "name": "hll_sketch_estimate", "desc": "Read an HLL estimate", "code": "df.select(F.hll_sketch_estimate(F.hll_sketch_agg(\"name\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n+------+" },
+      { "name": "theta_sketch_estimate", "desc": "Read a theta estimate", "code": "df.select(F.theta_sketch_estimate(F.theta_sketch_agg(\"name\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n+------+" },
+      { "name": "bitmap_count", "desc": "Count bits in a bitmap", "code": "df.select(F.bitmap_count(F.bitmap_construct_agg(F.bitmap_bit_position(\"id\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n+------+" },
+      { "name": "kll_sketch_get_n_bigint", "desc": "Items in a KLL sketch", "code": "df.select(F.kll_sketch_get_n_bigint(F.kll_sketch_agg_bigint(\"sal\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|     3|\n+------+" },
+      { "name": "kll_sketch_get_rank_bigint", "desc": "Rank of a value", "code": "df.select(F.kll_sketch_get_rank_bigint(F.kll_sketch_agg_bigint(\"sal\"), F.lit(75000)).alias(\"result\")).show()", "output": "+------------------+\n|            result|\n+------------------+\n|0.6666666666666666|\n+------------------+" },
+      { "name": "kll_sketch_to_string_bigint", "desc": "Debug text of a sketch", "code": "df.select(F.length(F.kll_sketch_to_string_bigint(F.kll_sketch_agg_bigint(\"sal\"))).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   641|\n+------+" },
+      { "name": "tuple_sketch_agg_integer", "desc": "Distinct keys carrying a summary value", "code": "df.select(F.tuple_sketch_estimate_integer(F.tuple_sketch_agg_integer(\"name\", \"sal\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   3.0|\n+------+" },
+      { "name": "tuple_sketch_agg_double", "desc": "Same with a double summary", "code": "df.select(F.tuple_sketch_estimate_double(F.tuple_sketch_agg_double(\"name\", \"x\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|   3.0|\n+------+" },
+      { "name": "tuple_sketch_summary_integer", "desc": "Total of the summaries", "code": "df.select(F.tuple_sketch_summary_integer(F.tuple_sketch_agg_integer(\"name\", \"sal\")).alias(\"result\")).show()", "output": "+------+\n|result|\n+------+\n|225000|\n+------+" },
+      { "name": "countDistinct", "desc": "Alias of count_distinct", "code": "df.select(F.countDistinct(\"dept\")).show()", "output": "+--------------------+\n|count(DISTINCT dept)|\n+--------------------+\n|                   2|\n+--------------------+" },
+      { "name": "sumDistinct", "desc": "Deprecated alias of sum_distinct", "code": "df.select(F.sumDistinct(\"sal\")).show()", "output": "+-----------------+\n|sum(DISTINCT sal)|\n+-----------------+\n|           225000|\n+-----------------+" },
+      { "name": "chr", "desc": "Character from code", "code": "chr(n) is the SQL name; in PySpark use F.char(col)" },
+      { "name": "random", "desc": "Random number", "code": "random() in SQL; in PySpark use F.rand(seed)" }
+    ] },
+    { "name": "Sketch family variants and legacy aliases", "children": [
+      { "name": "approxCountDistinct", "desc": "Legacy alias kept for old code", "code": "F.approxCountDistinct(col, rsd= None)" },
+      { "name": "arrow_udtf", "desc": "Arrow-native table function", "code": "@arrow_udtf(returnType=...) class MyUdtf: def eval(self, batch): ..." },
+      { "name": "bitwiseNOT", "desc": "Legacy alias kept for old code", "code": "F.bitwiseNOT(col)" },
+      { "name": "kll_merge_agg_bigint", "desc": "KLL quantile sketch: merge agg bigint", "code": "F.kll_merge_agg_bigint(col, k, int, NoneType] = None)" },
+      { "name": "kll_merge_agg_double", "desc": "KLL quantile sketch: merge agg double", "code": "F.kll_merge_agg_double(col, k, int, NoneType] = None)" },
+      { "name": "kll_merge_agg_float", "desc": "KLL quantile sketch: merge agg float", "code": "F.kll_merge_agg_float(col, k, int, NoneType] = None)" },
+      { "name": "kll_sketch_get_n_double", "desc": "KLL quantile sketch: get n double", "code": "F.kll_sketch_get_n_double(col)" },
+      { "name": "kll_sketch_get_n_float", "desc": "KLL quantile sketch: get n float", "code": "F.kll_sketch_get_n_float(col)" },
+      { "name": "kll_sketch_get_quantile_bigint", "desc": "KLL quantile sketch: get quantile bigint", "code": "F.kll_sketch_get_quantile_bigint(sketch, rank)" },
+      { "name": "kll_sketch_get_quantile_double", "desc": "KLL quantile sketch: get quantile double", "code": "F.kll_sketch_get_quantile_double(sketch, rank)" },
+      { "name": "kll_sketch_get_quantile_float", "desc": "KLL quantile sketch: get quantile float", "code": "F.kll_sketch_get_quantile_float(sketch, rank)" },
+      { "name": "kll_sketch_get_rank_double", "desc": "KLL quantile sketch: get rank double", "code": "F.kll_sketch_get_rank_double(sketch, quantile)" },
+      { "name": "kll_sketch_get_rank_float", "desc": "KLL quantile sketch: get rank float", "code": "F.kll_sketch_get_rank_float(sketch, quantile)" },
+      { "name": "kll_sketch_merge_bigint", "desc": "KLL quantile sketch: merge bigint", "code": "F.kll_sketch_merge_bigint(left, right)" },
+      { "name": "kll_sketch_merge_double", "desc": "KLL quantile sketch: merge double", "code": "F.kll_sketch_merge_double(left, right)" },
+      { "name": "kll_sketch_merge_float", "desc": "KLL quantile sketch: merge float", "code": "F.kll_sketch_merge_float(left, right)" },
+      { "name": "kll_sketch_to_string_double", "desc": "KLL quantile sketch: to string double", "code": "F.kll_sketch_to_string_double(col)" },
+      { "name": "kll_sketch_to_string_float", "desc": "KLL quantile sketch: to string float", "code": "F.kll_sketch_to_string_float(col)" },
+      { "name": "shiftLeft", "desc": "Legacy alias kept for old code", "code": "F.shiftLeft(col, numBits)" },
+      { "name": "shiftRight", "desc": "Legacy alias kept for old code", "code": "F.shiftRight(col, numBits)" },
+      { "name": "shiftRightUnsigned", "desc": "Legacy alias kept for old code", "code": "F.shiftRightUnsigned(col, numBits)" },
+      { "name": "toDegrees", "desc": "Legacy alias kept for old code", "code": "F.toDegrees(col)" },
+      { "name": "toRadians", "desc": "Legacy alias kept for old code", "code": "F.toRadians(col)" },
+      { "name": "tuple_difference_double", "desc": "Tuple sketch (distinct keys plus summaries): difference double", "code": "F.tuple_difference_double(col1, col2)" },
+      { "name": "tuple_difference_integer", "desc": "Tuple sketch (distinct keys plus summaries): difference integer", "code": "F.tuple_difference_integer(col1, col2)" },
+      { "name": "tuple_difference_theta_double", "desc": "Tuple sketch (distinct keys plus summaries): difference theta double", "code": "F.tuple_difference_theta_double(col1, col2)" },
+      { "name": "tuple_difference_theta_integer", "desc": "Tuple sketch (distinct keys plus summaries): difference theta integer", "code": "F.tuple_difference_theta_integer(col1, col2)" },
+      { "name": "tuple_intersection_agg_double", "desc": "Tuple sketch (distinct keys plus summaries): intersection agg double", "code": "F.tuple_intersection_agg_double(col, mode, str, NoneType] = None)" },
+      { "name": "tuple_intersection_agg_integer", "desc": "Tuple sketch (distinct keys plus summaries): intersection agg integer", "code": "F.tuple_intersection_agg_integer(col, mode, str, NoneType] = None)" },
+      { "name": "tuple_intersection_double", "desc": "Tuple sketch (distinct keys plus summaries): intersection double", "code": "F.tuple_intersection_double(col1, col2, mode, str, NoneType] = None)" },
+      { "name": "tuple_intersection_integer", "desc": "Tuple sketch (distinct keys plus summaries): intersection integer", "code": "F.tuple_intersection_integer(col1, col2, mode, str, NoneType] = None)" },
+      { "name": "tuple_intersection_theta_double", "desc": "Tuple sketch (distinct keys plus summaries): intersection theta double", "code": "F.tuple_intersection_theta_double(col1, col2, mode, str, NoneType] = None)" },
+      { "name": "tuple_intersection_theta_integer", "desc": "Tuple sketch (distinct keys plus summaries): intersection theta integer", "code": "F.tuple_intersection_theta_integer(col1, col2, mode, str, NoneType] = None)" },
+      { "name": "tuple_sketch_estimate_double", "desc": "Tuple sketch (distinct keys plus summaries): sketch estimate double", "code": "F.tuple_sketch_estimate_double(col)" },
+      { "name": "tuple_sketch_estimate_integer", "desc": "Tuple sketch (distinct keys plus summaries): sketch estimate integer", "code": "F.tuple_sketch_estimate_integer(col)" },
+      { "name": "tuple_sketch_summary_double", "desc": "Tuple sketch (distinct keys plus summaries): sketch summary double", "code": "F.tuple_sketch_summary_double(col, mode, str, NoneType] = None)" },
+      { "name": "tuple_sketch_theta_double", "desc": "Tuple sketch (distinct keys plus summaries): sketch theta double", "code": "F.tuple_sketch_theta_double(col)" },
+      { "name": "tuple_sketch_theta_integer", "desc": "Tuple sketch (distinct keys plus summaries): sketch theta integer", "code": "F.tuple_sketch_theta_integer(col)" },
+      { "name": "tuple_union_agg_double", "desc": "Tuple sketch (distinct keys plus summaries): union agg double", "code": "F.tuple_union_agg_double(col, lgNomEntries, int, NoneType] = None, mode, str, NoneType] = None)" },
+      { "name": "tuple_union_agg_integer", "desc": "Tuple sketch (distinct keys plus summaries): union agg integer", "code": "F.tuple_union_agg_integer(col, lgNomEntries, int, NoneType] = None, mode, str, NoneType] = None)" },
+      { "name": "tuple_union_double", "desc": "Tuple sketch (distinct keys plus summaries): union double", "code": "F.tuple_union_double(col1, col2, lgNomEntries, int, NoneType] = None, mode, str, NoneType] = None)" },
+      { "name": "tuple_union_integer", "desc": "Tuple sketch (distinct keys plus summaries): union integer", "code": "F.tuple_union_integer(col1, col2, lgNomEntries, int, NoneType] = None, mode, str, NoneType] = None)" },
+      { "name": "tuple_union_theta_double", "desc": "Tuple sketch (distinct keys plus summaries): union theta double", "code": "F.tuple_union_theta_double(col1, col2, lgNomEntries, int, NoneType] = None, mode, str, NoneType] = None)" },
+      { "name": "tuple_union_theta_integer", "desc": "Tuple sketch (distinct keys plus summaries): union theta integer", "code": "F.tuple_union_theta_integer(col1, col2, lgNomEntries, int, NoneType] = None, mode, str, NoneType] = None)" },
+      { "name": "unwrap_udt", "desc": "Turn a user-defined type into its storage type", "code": "F.unwrap_udt(col)" }
+    ] }
+  ] },
+  { "name": "Method Reference: DataFrame, Column, Window, I/O", "desc": "Entries with output were run on Spark 4.3.0; commented lines need an external system.", "children": [
+    { "name": "Sample DataFrames", "desc": "Run this first: the examples below use these DataFrames.", "code": "from pyspark.sql import functions as F, Window\n\ndf = spark.createDataFrame([\n  (1, \"Asha\",  \"IT\", 90000, 5000, 2.5,   \"2024-03-15\", \"2024-03-15 10:30:45\", [1,2,3],    [3,4]),\n  (2, \"Bilal\", \"HR\", 60000, None, -7.25, \"2023-11-02\", \"2023-11-02 08:05:00\", [4,None,4], [4]),\n  (3, \"Chen\",  \"IT\", 75000, 3000, 0.5,   \"2022-06-30\", \"2022-06-30 23:59:59\", [],         [1])],\n  \"id int, name string, dept string, sal int, bonus int, x double, d string, ts string, arr array<int>, arr2 array<int>\")\ndf = df.withColumns({\"d\": F.to_date(\"d\"), \"ts\": F.to_timestamp(\"ts\"),\n  \"words\": F.lit(\"a,b,c\"), \"m\": F.create_map(F.lit(\"a\"), F.lit(1), F.lit(\"b\"), F.lit(2)),\n  \"js\": F.lit('{\"user\":{\"id\":7},\"tags\":[\"a\",\"b\"]}')})\nw = Window.partitionBy(\"dept\").orderBy(F.desc(\"sal\"))\nother = spark.createDataFrame([(\"IT\",\"Pune\"),(\"HR\",\"Delhi\"),(\"Ops\",\"Goa\")], \"dept string, city string\")" },
+    { "name": "DataFrame: select and columns", "children": [
+      { "name": "select", "desc": "Choose columns or expressions", "code": "df.select(\"name\", (F.col(\"sal\")*12).alias(\"annual\"))", "output": "+-----+-------+\n| name| annual|\n+-----+-------+\n| Asha|1080000|\n|Bilal| 720000|\n| Chen| 900000|\n+-----+-------+" },
+      { "name": "selectExpr", "desc": "Select with SQL strings", "code": "df.selectExpr(\"name\", \"sal * 12 AS annual\")", "output": "+-----+-------+\n| name| annual|\n+-----+-------+\n| Asha|1080000|\n|Bilal| 720000|\n| Chen| 900000|\n+-----+-------+" },
+      { "name": "withColumn", "desc": "Add or replace one column", "code": "df.select(\"name\",\"sal\").withColumn(\"tax\", F.col(\"sal\")*0.1)", "output": "+-----+-----+------+\n| name|  sal|   tax|\n+-----+-----+------+\n| Asha|90000|9000.0|\n|Bilal|60000|6000.0|\n| Chen|75000|7500.0|\n+-----+-----+------+" },
+      { "name": "withColumns", "desc": "Add several columns at once, preferred over chaining", "code": "df.select(\"name\",\"sal\").withColumns({\"tax\": F.col(\"sal\")*0.1, \"net\": F.col(\"sal\")*0.9})", "output": "+-----+-----+------+-------+\n| name|  sal|   tax|    net|\n+-----+-----+------+-------+\n| Asha|90000|9000.0|81000.0|\n|Bilal|60000|6000.0|54000.0|\n| Chen|75000|7500.0|67500.0|\n+-----+-----+------+-------+" },
+      { "name": "withColumnRenamed", "desc": "Rename one column", "code": "df.select(\"name\",\"sal\").withColumnRenamed(\"sal\",\"salary\")", "output": "+-----+------+\n| name|salary|\n+-----+------+\n| Asha| 90000|\n|Bilal| 60000|\n| Chen| 75000|\n+-----+------+" },
+      { "name": "withColumnsRenamed", "desc": "Rename several columns", "code": "df.select(\"name\",\"sal\").withColumnsRenamed({\"name\":\"emp\",\"sal\":\"salary\"})", "output": "+-----+------+\n|  emp|salary|\n+-----+------+\n| Asha| 90000|\n|Bilal| 60000|\n| Chen| 75000|\n+-----+------+" },
+      { "name": "toDF", "desc": "Rename all columns by position", "code": "df.select(\"name\",\"sal\").toDF(\"emp\",\"pay\")", "output": "+-----+-----+\n|  emp|  pay|\n+-----+-----+\n| Asha|90000|\n|Bilal|60000|\n| Chen|75000|\n+-----+-----+" },
+      { "name": "drop", "desc": "Remove columns", "code": "df.select(\"id\",\"name\",\"sal\").drop(\"id\")", "output": "+-----+-----+\n| name|  sal|\n+-----+-----+\n| Asha|90000|\n|Bilal|60000|\n| Chen|75000|\n+-----+-----+" },
+      { "name": "colRegex", "desc": "Select columns by regex", "code": "df.select(df.colRegex(\"`^(id|sal)$`\"))", "output": "+---+-----+\n| id|  sal|\n+---+-----+\n|  1|90000|\n|  2|60000|\n|  3|75000|\n+---+-----+" },
+      { "name": "withMetadata", "desc": "Attach column metadata", "code": "print(df.withMetadata(\"sal\", {\"unit\":\"INR\"}).schema[\"sal\"].metadata)", "output": "{'unit': 'INR'}" },
+      { "name": "metadataColumn", "desc": "Hidden source column such as file metadata", "code": "# for file sources: spark.read.parquet(p).select(\"*\", \"_metadata.file_path\")" },
+      { "name": "to", "desc": "Reorder and cast to a target schema", "code": "df.to(df.select(\"name\",\"id\").schema)", "output": "+-----+---+\n| name| id|\n+-----+---+\n| Asha|  1|\n|Bilal|  2|\n| Chen|  3|\n+-----+---+" }
+    ] },
+    { "name": "DataFrame: filter, sort, limit", "children": [
+      { "name": "filter", "desc": "Keep rows matching a condition", "code": "df.filter((F.col(\"sal\")>60000) & (F.col(\"dept\")==\"IT\")).select(\"name\",\"sal\")", "output": "+----+-----+\n|name|  sal|\n+----+-----+\n|Asha|90000|\n|Chen|75000|\n+----+-----+" },
+      { "name": "where", "desc": "Same as filter", "code": "df.where(\"sal > 60000\").select(\"name\",\"sal\")", "output": "+----+-----+\n|name|  sal|\n+----+-----+\n|Asha|90000|\n|Chen|75000|\n+----+-----+" },
+      { "name": "orderBy", "desc": "Global sort (shuffle)", "code": "df.select(\"name\",\"dept\",\"sal\").orderBy(\"dept\", F.desc(\"sal\"))", "output": "+-----+----+-----+\n| name|dept|  sal|\n+-----+----+-----+\n|Bilal|  HR|60000|\n| Asha|  IT|90000|\n| Chen|  IT|75000|\n+-----+----+-----+" },
+      { "name": "sort", "desc": "Same as orderBy", "code": "df.select(\"name\",\"sal\").sort(F.col(\"sal\").desc())", "output": "+-----+-----+\n| name|  sal|\n+-----+-----+\n| Asha|90000|\n| Chen|75000|\n|Bilal|60000|\n+-----+-----+" },
+      { "name": "sortWithinPartitions", "desc": "Sort each partition, no shuffle", "code": "df.select(\"name\",\"sal\").sortWithinPartitions(\"sal\")", "output": "+-----+-----+\n| name|  sal|\n+-----+-----+\n| Asha|90000|\n|Bilal|60000|\n| Chen|75000|\n+-----+-----+" },
+      { "name": "limit", "desc": "First N rows as a DataFrame", "code": "df.select(\"name\").limit(2)", "output": "+-----+\n| name|\n+-----+\n| Asha|\n|Bilal|\n+-----+" },
+      { "name": "offset", "desc": "Skip rows", "code": "df.select(\"id\",\"name\").orderBy(\"id\").offset(1)", "output": "+---+-----+\n| id| name|\n+---+-----+\n|  2|Bilal|\n|  3| Chen|\n+---+-----+" },
+      { "name": "head", "desc": "First rows as Row objects", "code": "print(df.select(\"id\",\"name\").head(2))", "output": "[Row(id=1, name='Asha'), Row(id=2, name='Bilal')]" },
+      { "name": "first", "desc": "First row", "code": "print(df.select(\"id\",\"name\").first())", "output": "Row(id=1, name='Asha')" },
+      { "name": "take", "desc": "First N rows to the driver", "code": "print(df.select(\"id\",\"name\").take(2))", "output": "[Row(id=1, name='Asha'), Row(id=2, name='Bilal')]" },
+      { "name": "tail", "desc": "Last N rows to the driver", "code": "print(df.select(\"id\",\"name\").tail(1))", "output": "[Row(id=3, name='Chen')]" }
+    ] },
+    { "name": "DataFrame: dedup and nulls", "children": [
+      { "name": "distinct", "desc": "Unique rows", "code": "df.select(\"dept\").distinct().orderBy(\"dept\")", "output": "+----+\n|dept|\n+----+\n|  HR|\n|  IT|\n+----+" },
+      { "name": "dropDuplicates", "desc": "Unique by chosen columns (arbitrary survivor)", "code": "df.select(\"dept\",\"name\").dropDuplicates([\"dept\"]).select(\"dept\").orderBy(\"dept\")", "output": "+----+\n|dept|\n+----+\n|  HR|\n|  IT|\n+----+" },
+      { "name": "drop_duplicates", "desc": "Alias of dropDuplicates", "code": "df.select(\"dept\").drop_duplicates().orderBy(\"dept\")", "output": "+----+\n|dept|\n+----+\n|  HR|\n|  IT|\n+----+" },
+      { "name": "dropDuplicatesWithinWatermark", "desc": "Streaming dedup bounded by watermark", "code": "# stream.withWatermark(\"ts\",\"10 minutes\").dropDuplicatesWithinWatermark([\"event_id\"])" },
+      { "name": "dropna", "desc": "Drop rows containing nulls", "code": "df.select(\"name\",\"bonus\").dropna(subset=[\"bonus\"])", "output": "+----+-----+\n|name|bonus|\n+----+-----+\n|Asha| 5000|\n|Chen| 3000|\n+----+-----+" },
+      { "name": "fillna", "desc": "Replace nulls", "code": "df.select(\"name\",\"bonus\").fillna({\"bonus\":0})", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n|Bilal|    0|\n| Chen| 3000|\n+-----+-----+" },
+      { "name": "replace", "desc": "Replace specific values", "code": "df.select(\"name\",\"dept\").replace(\"IT\",\"Tech\",subset=[\"dept\"])", "output": "+-----+----+\n| name|dept|\n+-----+----+\n| Asha|Tech|\n|Bilal|  HR|\n| Chen|Tech|\n+-----+----+" },
+      { "name": "na", "desc": "Null handling namespace", "code": "df.select(\"name\",\"bonus\").na.fill(0)", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n|Bilal|    0|\n| Chen| 3000|\n+-----+-----+" }
+    ] },
+    { "name": "DataFrame: joins and set operations", "children": [
+      { "name": "join", "desc": "inner, left, right, full, left_semi, left_anti", "code": "df.join(other, \"dept\", \"left\").select(\"name\",\"dept\",\"city\").orderBy(\"name\")", "output": "+-----+----+-----+\n| name|dept| city|\n+-----+----+-----+\n| Asha|  IT| Pune|\n|Bilal|  HR|Delhi|\n| Chen|  IT| Pune|\n+-----+----+-----+" },
+      { "name": "crossJoin", "desc": "Cartesian product", "code": "df.select(\"name\").crossJoin(other.select(\"city\"))", "output": "+-----+-----+\n| name| city|\n+-----+-----+\n| Asha| Pune|\n| Asha|Delhi|\n| Asha|  Goa|\n|Bilal| Pune|\n| Chen| Pune|\n|Bilal|Delhi|\n|Bilal|  Goa|\n| Chen|Delhi|\n+-----+-----+\nonly showing top 8 rows" },
+      { "name": "lateralJoin", "desc": "Correlated join to a subquery per row", "code": "df.alias(\"e\").lateralJoin(spark.range(1).select((F.col(\"e.sal\").outer()*2).alias(\"dbl\"))).select(\"name\",\"dbl\")", "output": "+-----+------+\n| name|   dbl|\n+-----+------+\n| Asha|180000|\n|Bilal|120000|\n| Chen|150000|\n+-----+------+" },
+      { "name": "union", "desc": "Append rows by position, keeps duplicates", "code": "df.select(\"dept\").union(other.select(\"dept\"))", "output": "+----+\n|dept|\n+----+\n|  IT|\n|  HR|\n|  IT|\n|  IT|\n|  HR|\n| Ops|\n+----+" },
+      { "name": "unionAll", "desc": "Same as union", "code": "df.select(\"dept\").unionAll(other.select(\"dept\"))", "output": "+----+\n|dept|\n+----+\n|  IT|\n|  HR|\n|  IT|\n|  IT|\n|  HR|\n| Ops|\n+----+" },
+      { "name": "unionByName", "desc": "Append by column name", "code": "df.select(\"name\",\"dept\").unionByName(other.select(\"dept\"), allowMissingColumns=True)", "output": "+-----+----+\n| name|dept|\n+-----+----+\n| Asha|  IT|\n|Bilal|  HR|\n| Chen|  IT|\n| NULL|  IT|\n| NULL|  HR|\n| NULL| Ops|\n+-----+----+" },
+      { "name": "intersect", "desc": "Common distinct rows", "code": "df.select(\"dept\").intersect(other.select(\"dept\")).orderBy(\"dept\")", "output": "+----+\n|dept|\n+----+\n|  HR|\n|  IT|\n+----+" },
+      { "name": "intersectAll", "desc": "Common rows keeping duplicates", "code": "df.select(\"dept\").intersectAll(other.select(\"dept\"))", "output": "+----+\n|dept|\n+----+\n|  IT|\n|  HR|\n+----+" },
+      { "name": "subtract", "desc": "Distinct rows not in the other", "code": "other.select(\"dept\").subtract(df.select(\"dept\"))", "output": "+----+\n|dept|\n+----+\n| Ops|\n+----+" },
+      { "name": "exceptAll", "desc": "Difference keeping duplicates", "code": "df.select(\"dept\").exceptAll(other.select(\"dept\"))", "output": "+----+\n|dept|\n+----+\n|  IT|\n+----+" }
+    ] },
+    { "name": "DataFrame: aggregate, reshape, statistics", "children": [
+      { "name": "groupBy", "desc": "Group then aggregate", "code": "df.groupBy(\"dept\").agg(F.count(\"*\").alias(\"n\"), F.avg(\"sal\").alias(\"avg\")).orderBy(\"dept\")", "output": "+----+---+-------+\n|dept|  n|    avg|\n+----+---+-------+\n|  HR|  1|60000.0|\n|  IT|  2|82500.0|\n+----+---+-------+" },
+      { "name": "groupby", "desc": "Alias of groupBy", "code": "df.groupby(\"dept\").count().orderBy(\"dept\")", "output": "+----+-----+\n|dept|count|\n+----+-----+\n|  HR|    1|\n|  IT|    2|\n+----+-----+" },
+      { "name": "agg", "desc": "Aggregate the whole DataFrame", "code": "df.agg(F.sum(\"sal\"), F.max(\"bonus\"))", "output": "+--------+----------+\n|sum(sal)|max(bonus)|\n+--------+----------+\n|  225000|      5000|\n+--------+----------+" },
+      { "name": "rollup", "desc": "Hierarchical subtotals", "code": "df.rollup(\"dept\").agg(F.sum(\"sal\").alias(\"total\")).orderBy(\"dept\")", "output": "+----+------+\n|dept| total|\n+----+------+\n|NULL|225000|\n|  HR| 60000|\n|  IT|165000|\n+----+------+" },
+      { "name": "cube", "desc": "Subtotals for every combination", "code": "df.cube(\"dept\",\"name\").count().orderBy(\"dept\",\"name\")", "output": "+----+-----+-----+\n|dept| name|count|\n+----+-----+-----+\n|NULL| NULL|    3|\n|NULL| Asha|    1|\n|NULL|Bilal|    1|\n|NULL| Chen|    1|\n|  HR| NULL|    1|\n|  HR|Bilal|    1|\n|  IT| NULL|    2|\n|  IT| Asha|    1|\n+----+-----+-----+\nonly showing top 8 rows" },
+      { "name": "groupingSets", "desc": "Explicit grouping sets", "code": "df.groupingSets([[F.col(\"dept\")],[]], \"dept\").agg(F.sum(\"sal\")).orderBy(\"dept\")", "output": "+----+--------+\n|dept|sum(sal)|\n+----+--------+\n|NULL|  225000|\n|  HR|   60000|\n|  IT|  165000|\n+----+--------+" },
+      { "name": "unpivot", "desc": "Columns to rows", "code": "df.select(\"name\",\"sal\",\"bonus\").unpivot(\"name\", [\"sal\",\"bonus\"], \"metric\", \"value\")", "output": "+-----+------+-----+\n| name|metric|value|\n+-----+------+-----+\n| Asha|   sal|90000|\n| Asha| bonus| 5000|\n|Bilal|   sal|60000|\n|Bilal| bonus| NULL|\n| Chen|   sal|75000|\n| Chen| bonus| 3000|\n+-----+------+-----+" },
+      { "name": "melt", "desc": "Alias of unpivot", "code": "df.select(\"name\",\"sal\",\"bonus\").melt(\"name\", None, \"metric\", \"value\")", "output": "+-----+------+-----+\n| name|metric|value|\n+-----+------+-----+\n| Asha|   sal|90000|\n| Asha| bonus| 5000|\n|Bilal|   sal|60000|\n|Bilal| bonus| NULL|\n| Chen|   sal|75000|\n| Chen| bonus| 3000|\n+-----+------+-----+" },
+      { "name": "transpose", "desc": "Swap rows and columns", "code": "df.select(\"name\",\"sal\",\"id\").transpose(\"name\")", "output": "+---+-----+-----+-----+\n|key| Asha|Bilal| Chen|\n+---+-----+-----+-----+\n|sal|90000|60000|75000|\n| id|    1|    2|    3|\n+---+-----+-----+-----+" },
+      { "name": "describe", "desc": "count, mean, stddev, min, max", "code": "df.select(\"sal\",\"bonus\").describe()", "output": "+-------+-------+-----------------+\n|summary|    sal|            bonus|\n+-------+-------+-----------------+\n|  count|      3|                2|\n|   mean|75000.0|           4000.0|\n| stddev|15000.0|1414.213562373095|\n|    min|  60000|             3000|\n|    max|  90000|             5000|\n+-------+-------+-----------------+" },
+      { "name": "summary", "desc": "Adds quartiles", "code": "df.select(\"sal\").summary()", "output": "+-------+-------+\n|summary|    sal|\n+-------+-------+\n|  count|      3|\n|   mean|75000.0|\n| stddev|15000.0|\n|    min|  60000|\n|    25%|  60000|\n|    50%|  75000|\n|    75%|  90000|\n|    max|  90000|\n+-------+-------+" },
+      { "name": "approxQuantile", "desc": "Approximate quantiles", "code": "print(df.approxQuantile(\"sal\", [0.5, 0.9], 0.0))", "output": "[75000.0, 90000.0]" },
+      { "name": "corr", "desc": "Pearson correlation", "code": "print(df.corr(\"sal\",\"id\"))", "output": "-0.5" },
+      { "name": "cov", "desc": "Sample covariance", "code": "print(df.cov(\"sal\",\"id\"))", "output": "-7500.0" },
+      { "name": "crosstab", "desc": "Frequency table", "code": "df.crosstab(\"dept\",\"words\")", "output": "+----------+-----+\n|dept_words|a,b,c|\n+----------+-----+\n|        IT|    2|\n|        HR|    1|\n+----------+-----+" },
+      { "name": "freqItems", "desc": "Frequent items", "code": "df.freqItems([\"dept\"], 0.5)", "output": "+--------------+\n|dept_freqItems|\n+--------------+\n|      [HR, IT]|\n+--------------+" },
+      { "name": "sampleBy", "desc": "Stratified sample", "code": "df.sampleBy(\"dept\", {\"IT\":1.0,\"HR\":0.0}, seed=1).select(\"name\",\"dept\")", "output": "+----+----+\n|name|dept|\n+----+----+\n|Asha|  IT|\n|Chen|  IT|\n+----+----+" },
+      { "name": "sample", "desc": "Random fraction", "code": "print(df.sample(fraction=0.5, seed=3).count())", "output": "2" },
+      { "name": "randomSplit", "desc": "Train/test split", "code": "print([p.count() for p in df.randomSplit([0.7,0.3], seed=7)])", "output": "[2, 1]" },
+      { "name": "count", "desc": "Number of rows (action)", "code": "print(df.count())", "output": "3" }
+    ] },
+    { "name": "DataFrame: partitioning, caching, optimisation", "children": [
+      { "name": "repartition", "desc": "Full shuffle to N partitions or by key", "code": "print(df.repartition(4, \"dept\").rdd.getNumPartitions())", "output": "4" },
+      { "name": "coalesce", "desc": "Reduce partitions without a full shuffle", "code": "print(df.repartition(4).coalesce(1).rdd.getNumPartitions())", "output": "1" },
+      { "name": "repartitionByRange", "desc": "Range partitioning", "code": "print(df.repartitionByRange(3, \"sal\").rdd.getNumPartitions())", "output": "3" },
+      { "name": "repartitionById", "desc": "Place rows in an explicit partition id", "code": "df.repartitionById(2, F.col(\"id\") % 2).select(\"id\", F.spark_partition_id().alias(\"p\")).orderBy(\"id\")", "output": "+---+---+\n| id|  p|\n+---+---+\n|  1|  1|\n|  2|  0|\n|  3|  1|\n+---+---+" },
+      { "name": "hint", "desc": "broadcast, merge, shuffle_hash, rebalance", "code": "df.join(other.hint(\"broadcast\"), \"dept\").select(\"name\",\"city\").orderBy(\"name\")", "output": "+-----+-----+\n| name| city|\n+-----+-----+\n| Asha| Pune|\n|Bilal|Delhi|\n| Chen| Pune|\n+-----+-----+" },
+      { "name": "cache", "desc": "Persist with default level (memory and disk)", "code": "c = df.select(\"id\").cache(); c.count(); print(c.storageLevel); c.unpersist()", "output": "Disk Memory Deserialized 1x Replicated\n+---+\n| id|\n+---+\n|  1|\n|  2|\n|  3|\n+---+" },
+      { "name": "persist", "desc": "Persist with a chosen level", "code": "from pyspark import StorageLevel\nc = df.select(\"name\").persist(StorageLevel.DISK_ONLY); print(c.storageLevel); c.unpersist()", "output": "Disk Serialized 1x Replicated\n+-----+\n| name|\n+-----+\n| Asha|\n|Bilal|\n| Chen|\n+-----+" },
+      { "name": "unpersist", "desc": "Release cached data", "code": "df.unpersist()", "output": "+---+-----+----+-----+-----+-----+----------+-------------------+------------+------+-----+----------------+----------------------------------+\n| id| name|dept|  sal|bonus|    x|         d|                 ts|         arr|  arr2|words|               m|                                js|\n+---+-----+----+-----+-----+-----+----------+-------------------+------------+------+-----+----------------+----------------------------------+\n|  1| Asha|  IT|90000| 5000|  2.5|2024-03-15|2024-03-15 10:30:45|   [1, 2, 3]|[3, 4]|a,b,c|{a -> 1, b -> 2}|{\"user\":{\"id\":7},\"tags\":[\"a\",\"b\"]}|\n|  2|Bilal|  HR|60000| NULL|-7.25|2023-11-02|2023-11-02 08:05:00|[4, NULL, 4]|   [4]|a,b,c|{a -> 1, b -> 2}|{\"user\":{\"id\":7},\"tags\":[\"a\",\"b\"]}|\n|  3| Chen|  IT|75000| 3000|  0.5|2022-06-30|2022-06-30 23:59:59|          []|   [1]|a,b,c|{a -> 1, b -> 2}|{\"user\":{\"id\":7},\"tags\":[\"a\",\"b\"]}|\n+---+-----+----+-----+-----+-----+----------+-------------------+------------+------+-----+----------------+----------------------------------+" },
+      { "name": "storageLevel", "desc": "Current storage level", "code": "print(df.storageLevel)", "output": "Serialized 1x Replicated" },
+      { "name": "checkpoint", "desc": "Truncate lineage to reliable storage", "code": "spark.sparkContext.setCheckpointDir(\"/tmp/ckpt\"); print(df.checkpoint().count())", "output": "3" },
+      { "name": "localCheckpoint", "desc": "Truncate lineage on executors (not fault tolerant)", "code": "print(df.localCheckpoint().count())", "output": "3" },
+      { "name": "explain", "desc": "Show the query plan: simple, extended, codegen, cost, formatted", "code": "df.groupBy(\"dept\").count().explain()", "output": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[dept#17], functions=[count(1)])\n   +- Exchange hashpartitioning(dept#17, 2), ENSURE_REQUIREMENTS, [plan_id=3095]\n      +- HashAggregate(keys=[dept#17], functions=[partial_count(1)])\n         +- Project [dept#17]\n            +- Scan ExistingRDD[id#15,name#16,dept#17,sal#18,bonus#19,x#20,d#21,ts#22,arr#23,arr2#24]" },
+      { "name": "observe", "desc": "Collect metrics during an action", "code": "from pyspark.sql import Observation\no = Observation(\"m\"); df.observe(o, F.count(F.lit(1)).alias(\"rows\"), F.max(\"sal\").alias(\"top\")).count(); print(o.get)", "output": "{'rows': 3, 'top': 90000}" },
+      { "name": "sameSemantics", "desc": "Whether two plans are equivalent", "code": "print(df.select(\"id\").sameSemantics(df.select(\"id\")))", "output": "True" },
+      { "name": "semanticHash", "desc": "Hash of the logical plan", "code": "print(type(df.semanticHash()).__name__)", "output": "int" }
+    ] },
+    { "name": "DataFrame: actions, conversion, views, output", "children": [
+      { "name": "show", "desc": "Print rows; vertical=True for wide data", "code": "df.select(\"id\",\"name\",\"sal\").show(1, vertical=True)", "output": "-RECORD 0-----\n id   | 1     \n name | Asha  \n sal  | 90000 \nonly showing top 1 row" },
+      { "name": "collect", "desc": "All rows to the driver (risk of OOM)", "code": "print(df.select(\"id\",\"name\").collect())", "output": "[Row(id=1, name='Asha'), Row(id=2, name='Bilal'), Row(id=3, name='Chen')]" },
+      { "name": "toLocalIterator", "desc": "Stream rows to the driver partition by partition", "code": "print([r.name for r in df.select(\"name\").toLocalIterator()])", "output": "['Asha', 'Bilal', 'Chen']" },
+      { "name": "toPandas", "desc": "Convert to pandas on the driver", "code": "print(df.select(\"name\",\"sal\").toPandas())", "output": "    name    sal\n0   Asha  90000\n1  Bilal  60000\n2   Chen  75000" },
+      { "name": "toArrow", "desc": "Convert to a PyArrow table", "code": "print(df.select(\"id\").toArrow())", "output": "pyarrow.Table\nid: int32\n----\nid: [[1],[2,3]]" },
+      { "name": "pandas_api", "desc": "Pandas API on Spark", "code": "print(df.select(\"name\",\"sal\").pandas_api().head(2))", "output": "    name    sal\n0   Asha  90000\n1  Bilal  60000" },
+      { "name": "toJSON", "desc": "Rows as JSON strings", "code": "print(df.select(\"id\",\"name\").toJSON().take(2))", "output": "['{\"id\":1,\"name\":\"Asha\"}', '{\"id\":2,\"name\":\"Bilal\"}']" },
+      { "name": "printSchema", "desc": "Print the schema tree", "code": "df.select(\"id\",\"name\",\"arr\",\"m\").printSchema()", "output": "root\n |-- id: integer (nullable = true)\n |-- name: string (nullable = true)\n |-- arr: array (nullable = true)\n |    |-- element: integer (containsNull = true)\n |-- m: map (nullable = false)\n |    |-- key: string\n |    |-- value: integer (valueContainsNull = false)" },
+      { "name": "schema", "desc": "Schema object", "code": "print(df.select(\"id\",\"name\").schema)", "output": "StructType([StructField('id', IntegerType(), True), StructField('name', StringType(), True)])" },
+      { "name": "dtypes", "desc": "Column names with types", "code": "print(df.select(\"id\",\"name\",\"arr\").dtypes)", "output": "[('id', 'int'), ('name', 'string'), ('arr', 'array<int>')]" },
+      { "name": "columns", "desc": "Column names", "code": "print(df.columns)", "output": "['id', 'name', 'dept', 'sal', 'bonus', 'x', 'd', 'ts', 'arr', 'arr2', 'words', 'm', 'js']" },
+      { "name": "isEmpty", "desc": "Cheap emptiness test", "code": "print(df.filter(\"sal < 0\").isEmpty())", "output": "True" },
+      { "name": "exists", "desc": "Turn a DataFrame into an EXISTS subquery", "code": "df.alias(\"e\").where(other.where(F.col(\"dept\")==F.col(\"e.dept\").outer()).exists()).select(\"name\",\"dept\")", "output": "+-----+----+\n| name|dept|\n+-----+----+\n| Asha|  IT|\n|Bilal|  HR|\n| Chen|  IT|\n+-----+----+" },
+      { "name": "scalar", "desc": "Use a one-value DataFrame as a scalar subquery", "code": "df.where(F.col(\"sal\") > df.agg(F.avg(\"sal\")).scalar()).select(\"name\",\"sal\")", "output": "+----+-----+\n|name|  sal|\n+----+-----+\n|Asha|90000|\n+----+-----+" },
+      { "name": "isLocal", "desc": "Whether collect can run locally", "code": "print(df.isLocal())", "output": "False" },
+      { "name": "isStreaming", "desc": "Whether it is a stream", "code": "print(df.isStreaming)", "output": "False" },
+      { "name": "inputFiles", "desc": "Files behind a DataFrame", "code": "print(df.inputFiles())", "output": "[]" },
+      { "name": "executionInfo", "desc": "Execution details (Spark Connect)", "code": "# df.executionInfo is populated after an action on a Spark Connect session" },
+      { "name": "sparkSession", "desc": "Owning session", "code": "print(type(df.sparkSession).__name__)", "output": "SparkSession" },
+      { "name": "createOrReplaceTempView", "desc": "Session-scoped view for SQL", "code": "df.createOrReplaceTempView(\"emp\"); spark.sql(\"SELECT dept, max(sal) top FROM emp GROUP BY dept ORDER BY dept\").show()", "output": "+----+-----+\n|dept|  top|\n+----+-----+\n|  HR|60000|\n|  IT|90000|\n+----+-----+" },
+      { "name": "createTempView", "desc": "Fails if the view exists", "code": "df.createTempView(\"emp_once\"); print(spark.table(\"emp_once\").count()); spark.catalog.dropTempView(\"emp_once\")", "output": "3" },
+      { "name": "createGlobalTempView", "desc": "Visible across sessions under global_temp", "code": "df.createGlobalTempView(\"g_emp\"); print(spark.table(\"global_temp.g_emp\").count())", "output": "3" },
+      { "name": "createOrReplaceGlobalTempView", "desc": "Replace a global view", "code": "df.createOrReplaceGlobalTempView(\"g_emp\"); print(spark.table(\"global_temp.g_emp\").count())", "output": "3" },
+      { "name": "registerTempTable", "desc": "Deprecated; use createOrReplaceTempView", "code": "df.createOrReplaceTempView(\"emp\")" },
+      { "name": "asTable", "desc": "Pass a DataFrame as a TABLE argument to a UDTF", "code": "# my_udtf(df.asTable().partitionBy(\"dept\").orderBy(\"sal\"))" },
+      { "name": "transform", "desc": "Chain custom functions", "code": "def with_tax(d): return d.withColumn(\"tax\", F.col(\"sal\")*0.1)\ndf.select(\"name\",\"sal\").transform(with_tax)", "output": "+-----+-----+------+\n| name|  sal|   tax|\n+-----+-----+------+\n| Asha|90000|9000.0|\n|Bilal|60000|6000.0|\n| Chen|75000|7500.0|\n+-----+-----+------+" },
+      { "name": "foreach", "desc": "Run a function per row on executors", "code": "df.foreach(lambda row: None)" },
+      { "name": "foreachPartition", "desc": "One connection per partition pattern", "code": "df.foreachPartition(lambda rows: sum(1 for _ in rows))" },
+      { "name": "mapInPandas", "desc": "Iterator of pandas batches to any shape", "code": "def f(it):\n    for p in it: yield p[p.sal > 60000]\ndf.select(\"name\",\"sal\").mapInPandas(f, \"name string, sal int\")", "output": "+----+-----+\n|name|  sal|\n+----+-----+\n|Asha|90000|\n|Chen|75000|\n+----+-----+" },
+      { "name": "mapInArrow", "desc": "Iterator of Arrow batches", "code": "def f(it):\n    for b in it: yield b\ndf.select(\"id\",\"name\").mapInArrow(f, \"id int, name string\")", "output": "+---+-----+\n| id| name|\n+---+-----+\n|  1| Asha|\n|  2|Bilal|\n|  3| Chen|\n+---+-----+" },
+      { "name": "write", "desc": "Batch writer", "code": "df.write.mode(\"overwrite\").partitionBy(\"dept\").parquet(\"/tmp/emp_pq\"); print(spark.read.parquet(\"/tmp/emp_pq\").count())", "output": "3" },
+      { "name": "writeTo", "desc": "Catalog-based V2 writer", "code": "# df.writeTo(\"cat.db.emp\").using(\"iceberg\").createOrReplace()" },
+      { "name": "mergeInto", "desc": "MERGE (upsert) into a table that supports it", "code": "# src.mergeInto(\"cat.db.tgt\", F.expr(\"tgt.id = src.id\")).whenMatched().updateAll().whenNotMatched().insertAll().merge()" },
+      { "name": "writeStream", "desc": "Streaming writer", "code": "# stream.writeStream.format(\"parquet\").option(\"checkpointLocation\", p).trigger(availableNow=True).start(out)" },
+      { "name": "withWatermark", "desc": "Late data tolerance for stateful streaming", "code": "# stream.withWatermark(\"ts\",\"10 minutes\").groupBy(F.window(\"ts\",\"5 minutes\")).count()" },
+      { "name": "zipWithIndex", "desc": "Consecutive index column", "code": "df.select(\"name\").zipWithIndex()", "output": "+-----+-----+\n| name|index|\n+-----+-----+\n| Asha|    0|\n|Bilal|    1|\n| Chen|    2|\n+-----+-----+" },
+      { "name": "zip", "desc": "Combine columns of two DataFrames from the same source", "code": "base = df.select(\"name\",\"sal\")\nbase.select(\"name\").zip(base.select(\"sal\"))", "output": "+-----+-----+\n| name|  sal|\n+-----+-----+\n| Asha|90000|\n|Bilal|60000|\n| Chen|75000|\n+-----+-----+" },
+      { "name": "nearestByJoin", "desc": "Top-K nearest match join", "code": "# queries.nearestByJoin(items, expr, numResults=3, mode=\"exact\", direction=\"similarity\")" },
+      { "name": "plot", "desc": "Plotly charts from a DataFrame", "code": "# df.plot.bar(x=\"name\", y=\"sal\")   # needs plotly" },
+      { "name": "rdd", "desc": "Drop to the RDD API", "code": "print(df.select(\"id\").rdd.map(lambda r: r.id * 2).collect())", "output": "[2, 4, 6]" }
+    ] },
+    { "name": "Column methods", "children": [
+      { "name": "alias", "desc": "Name an expression", "code": "df.select(F.col(\"sal\").alias(\"salary\"))", "output": "+------+\n|salary|\n+------+\n| 90000|\n| 60000|\n| 75000|\n+------+" },
+      { "name": "cast", "desc": "Convert type", "code": "df.select(F.col(\"sal\").cast(\"string\")).dtypes", "output": "[('sal', 'string')]" },
+      { "name": "astype", "desc": "Alias of cast", "code": "df.select(F.col(\"sal\").astype(\"double\"))", "output": "+-------+\n|    sal|\n+-------+\n|90000.0|\n|60000.0|\n|75000.0|\n+-------+" },
+      { "name": "try_cast", "desc": "Null instead of error", "code": "df.select(F.lit(\"abc\").try_cast(\"int\").alias(\"v\")).limit(1)", "output": "+----+\n|   v|\n+----+\n|NULL|\n+----+" },
+      { "name": "between", "desc": "Inclusive range", "code": "df.filter(F.col(\"sal\").between(60000, 80000)).select(\"name\",\"sal\")", "output": "+-----+-----+\n| name|  sal|\n+-----+-----+\n|Bilal|60000|\n| Chen|75000|\n+-----+-----+" },
+      { "name": "isin", "desc": "Membership", "code": "df.filter(F.col(\"dept\").isin(\"HR\",\"Ops\")).select(\"name\")", "output": "+-----+\n| name|\n+-----+\n|Bilal|\n+-----+" },
+      { "name": "isNull", "desc": "Null test", "code": "df.filter(F.col(\"bonus\").isNull()).select(\"name\")", "output": "+-----+\n| name|\n+-----+\n|Bilal|\n+-----+" },
+      { "name": "isNotNull", "desc": "Not-null test", "code": "df.filter(F.col(\"bonus\").isNotNull()).select(\"name\")", "output": "+----+\n|name|\n+----+\n|Asha|\n|Chen|\n+----+" },
+      { "name": "isNaN", "desc": "NaN test", "code": "df.select(F.col(\"x\").isNaN())", "output": "+--------+\n|isnan(x)|\n+--------+\n|   false|\n|   false|\n|   false|\n+--------+" },
+      { "name": "eqNullSafe", "desc": "Equality where null equals null", "code": "df.select(\"bonus\", F.col(\"bonus\").eqNullSafe(F.lit(None)).alias(\"is_null_eq\"))", "output": "+-----+----------+\n|bonus|is_null_eq|\n+-----+----------+\n| 5000|     false|\n| NULL|      true|\n| 3000|     false|\n+-----+----------+" },
+      { "name": "like", "desc": "SQL LIKE", "code": "df.filter(F.col(\"name\").like(\"A%\")).select(\"name\")", "output": "+----+\n|name|\n+----+\n|Asha|\n+----+" },
+      { "name": "ilike", "desc": "Case-insensitive LIKE", "code": "df.filter(F.col(\"name\").ilike(\"a%\")).select(\"name\")", "output": "+----+\n|name|\n+----+\n|Asha|\n+----+" },
+      { "name": "rlike", "desc": "Regex match", "code": "df.filter(F.col(\"name\").rlike(\"^[AB]\")).select(\"name\")", "output": "+-----+\n| name|\n+-----+\n| Asha|\n|Bilal|\n+-----+" },
+      { "name": "contains", "desc": "Substring test", "code": "df.filter(F.col(\"name\").contains(\"he\")).select(\"name\")", "output": "+----+\n|name|\n+----+\n|Chen|\n+----+" },
+      { "name": "startswith", "desc": "Prefix", "code": "df.filter(F.col(\"name\").startswith(\"B\")).select(\"name\")", "output": "+-----+\n| name|\n+-----+\n|Bilal|\n+-----+" },
+      { "name": "endswith", "desc": "Suffix", "code": "df.filter(F.col(\"name\").endswith(\"n\")).select(\"name\")", "output": "+----+\n|name|\n+----+\n|Chen|\n+----+" },
+      { "name": "substr", "desc": "Substring", "code": "df.select(F.col(\"name\").substr(1,2))", "output": "+------------------+\n|substr(name, 1, 2)|\n+------------------+\n|                As|\n|                Bi|\n|                Ch|\n+------------------+" },
+      { "name": "when / otherwise", "desc": "Conditional chain", "code": "df.select(\"name\", F.when(F.col(\"sal\")>80000,\"A\").otherwise(\"B\").alias(\"band\"))", "output": "+-----+----+\n| name|band|\n+-----+----+\n| Asha|   A|\n|Bilal|   B|\n| Chen|   B|\n+-----+----+" },
+      { "name": "over", "desc": "Apply over a window", "code": "df.select(\"name\",\"dept\", F.rank().over(w).alias(\"r\"))", "output": "+-----+----+---+\n| name|dept|  r|\n+-----+----+---+\n|Bilal|  HR|  1|\n| Asha|  IT|  1|\n| Chen|  IT|  2|\n+-----+----+---+" },
+      { "name": "asc / desc", "desc": "Sort direction, with nulls_first / nulls_last variants", "code": "df.select(\"name\",\"bonus\").orderBy(F.col(\"bonus\").desc_nulls_last())", "output": "+-----+-----+\n| name|bonus|\n+-----+-----+\n| Asha| 5000|\n| Chen| 3000|\n|Bilal| NULL|\n+-----+-----+" },
+      { "name": "getItem", "desc": "Array index or map key", "code": "df.where(\"id < 3\").select(F.col(\"arr\").getItem(0), F.col(\"m\").getItem(\"a\"))", "output": "+------+----+\n|arr[0]|m[a]|\n+------+----+\n|     1|   1|\n|     4|   1|\n+------+----+" },
+      { "name": "getField", "desc": "Struct field", "code": "df.select(F.struct(\"id\",\"name\").alias(\"s\")).select(F.col(\"s\").getField(\"name\"))", "output": "+------+\n|s.name|\n+------+\n|  Asha|\n| Bilal|\n|  Chen|\n+------+" },
+      { "name": "withField", "desc": "Add or replace a struct field", "code": "df.select(F.struct(\"id\",\"name\").withField(\"z\", F.lit(1)).alias(\"s\"))", "output": "+-------------+\n|            s|\n+-------------+\n| {1, Asha, 1}|\n|{2, Bilal, 1}|\n| {3, Chen, 1}|\n+-------------+" },
+      { "name": "dropFields", "desc": "Remove struct fields", "code": "df.select(F.struct(\"id\",\"name\").dropFields(\"id\").alias(\"s\"))", "output": "+-------+\n|      s|\n+-------+\n| {Asha}|\n|{Bilal}|\n| {Chen}|\n+-------+" },
+      { "name": "bitwiseAND / OR / XOR", "desc": "Bit operations", "code": "df.select(F.col(\"id\").bitwiseAND(1), F.col(\"id\").bitwiseOR(4), F.col(\"id\").bitwiseXOR(1))", "output": "+--------+--------+--------+\n|(id & 1)|(id | 4)|(id ^ 1)|\n+--------+--------+--------+\n|       1|       5|       0|\n|       0|       6|       3|\n|       1|       7|       2|\n+--------+--------+--------+" },
+      { "name": "name", "desc": "Alias of alias", "code": "df.select(F.col(\"sal\").name(\"pay\"))", "output": "+-----+\n|  pay|\n+-----+\n|90000|\n|60000|\n|75000|\n+-----+" },
+      { "name": "outer", "desc": "Reference an outer query column in a subquery", "code": "df.alias(\"e\").where(other.where(F.col(\"dept\")==F.col(\"e.dept\").outer()).exists()).select(\"name\")", "output": "+-----+\n| name|\n+-----+\n| Asha|\n|Bilal|\n| Chen|\n+-----+" },
+      { "name": "transform (Column)", "desc": "Pipe a column through a function", "code": "df.select(F.col(\"name\").transform(F.upper))", "output": "+-----------+\n|upper(name)|\n+-----------+\n|       ASHA|\n|      BILAL|\n|       CHEN|\n+-----------+" }
+    ] },
+    { "name": "GroupedData", "children": [
+      { "name": "agg with many functions", "desc": "Several aggregates at once", "code": "df.groupBy(\"dept\").agg(F.count(\"*\"), F.sum(\"sal\"), F.collect_list(\"name\")).orderBy(\"dept\")", "output": "+----+--------+--------+------------------+\n|dept|count(1)|sum(sal)|collect_list(name)|\n+----+--------+--------+------------------+\n|  HR|       1|   60000|           [Bilal]|\n|  IT|       2|  165000|      [Asha, Chen]|\n+----+--------+--------+------------------+" },
+      { "name": "sum / avg / min / max / mean", "desc": "Shortcut aggregates", "code": "df.groupBy(\"dept\").sum(\"sal\").orderBy(\"dept\")", "output": "+----+--------+\n|dept|sum(sal)|\n+----+--------+\n|  HR|   60000|\n|  IT|  165000|\n+----+--------+" },
+      { "name": "pivot", "desc": "Values to columns; list the values to save a scan", "code": "df.groupBy(\"words\").pivot(\"dept\", [\"IT\",\"HR\"]).sum(\"sal\")", "output": "+-----+------+-----+\n|words|    IT|   HR|\n+-----+------+-----+\n|a,b,c|165000|60000|\n+-----+------+-----+" },
+      { "name": "applyInPandas", "desc": "Pandas function per group", "code": "def top(p): return p.nlargest(1,\"sal\")\ndf.select(\"dept\",\"name\",\"sal\").groupBy(\"dept\").applyInPandas(top, \"dept string, name string, sal int\").orderBy(\"dept\")", "output": "+----+-----+-----+\n|dept| name|  sal|\n+----+-----+-----+\n|  HR|Bilal|60000|\n|  IT| Asha|90000|\n+----+-----+-----+" },
+      { "name": "applyInArrow", "desc": "Arrow function per group", "code": "def f(t): return t.slice(0,1)\ndf.select(\"dept\",\"name\").groupBy(\"dept\").applyInArrow(f, \"dept string, name string\").select(\"dept\").orderBy(\"dept\")", "output": "+----+\n|dept|\n+----+\n|  HR|\n|  IT|\n+----+" },
+      { "name": "cogroup", "desc": "Process two grouped DataFrames together", "code": "def j(l, r):\n    import pandas as pd\n    return pd.merge(l, r, on=\"dept\")\ndf.select(\"dept\",\"name\").groupBy(\"dept\").cogroup(other.groupBy(\"dept\")).applyInPandas(j, \"dept string, name string, city string\").orderBy(\"name\")", "output": "+----+-----+-----+\n|dept| name| city|\n+----+-----+-----+\n|  IT| Asha| Pune|\n|  HR|Bilal|Delhi|\n|  IT| Chen| Pune|\n+----+-----+-----+" },
+      { "name": "transformWithState", "desc": "Arbitrary stateful streaming processor", "code": "# stream.groupBy(\"key\").transformWithState(MyProcessor(), outputStructType=s, outputMode=\"Update\", timeMode=\"None\")" }
+    ] },
+    { "name": "Window specification", "children": [
+      { "name": "partitionBy + orderBy", "desc": "Window definition", "code": "df.select(\"name\",\"dept\", F.row_number().over(Window.partitionBy(\"dept\").orderBy(F.desc(\"sal\"))).alias(\"rn\"))", "output": "+-----+----+---+\n| name|dept| rn|\n+-----+----+---+\n|Bilal|  HR|  1|\n| Asha|  IT|  1|\n| Chen|  IT|  2|\n+-----+----+---+" },
+      { "name": "rowsBetween", "desc": "Physical row frame: running total", "code": "df.select(\"name\", F.sum(\"sal\").over(Window.orderBy(\"id\").rowsBetween(Window.unboundedPreceding, Window.currentRow)).alias(\"running\"))", "output": "+-----+-------+\n| name|running|\n+-----+-------+\n| Asha|  90000|\n|Bilal| 150000|\n| Chen| 225000|\n+-----+-------+" },
+      { "name": "rangeBetween", "desc": "Value-based frame", "code": "df.select(\"name\",\"sal\", F.count(\"*\").over(Window.orderBy(\"sal\").rangeBetween(-15000, 15000)).alias(\"near\"))", "output": "+-----+-----+----+\n| name|  sal|near|\n+-----+-----+----+\n|Bilal|60000|   2|\n| Chen|75000|   3|\n| Asha|90000|   2|\n+-----+-----+----+" }
+    ] },
+    { "name": "Reading and writing files", "children": [
+      { "name": "read CSV with schema", "desc": "Give a schema instead of inferSchema", "code": "df.select(\"id\",\"name\").write.mode(\"overwrite\").option(\"header\",True).csv(\"/tmp/c\"); spark.read.schema(\"id INT, name STRING\").option(\"header\",True).option(\"mode\",\"PERMISSIVE\").csv(\"/tmp/c\").orderBy(\"id\")", "output": "+---+-----+\n| id| name|\n+---+-----+\n|  1| Asha|\n|  2|Bilal|\n|  3| Chen|\n+---+-----+" },
+      { "name": "read JSON", "desc": "multiLine for pretty-printed files", "code": "df.select(\"id\",\"name\").write.mode(\"overwrite\").json(\"/tmp/j\"); spark.read.json(\"/tmp/j\").orderBy(\"id\")", "output": "+---+-----+\n| id| name|\n+---+-----+\n|  1| Asha|\n|  2|Bilal|\n|  3| Chen|\n+---+-----+" },
+      { "name": "read ORC", "desc": "Columnar format", "code": "df.select(\"id\").write.mode(\"overwrite\").orc(\"/tmp/o\"); print(spark.read.orc(\"/tmp/o\").count())", "output": "3" },
+      { "name": "read text", "desc": "One column named value", "code": "df.select(\"name\").write.mode(\"overwrite\").text(\"/tmp/t\"); spark.read.text(\"/tmp/t\").orderBy(\"value\")", "output": "+-----+\n|value|\n+-----+\n| Asha|\n|Bilal|\n| Chen|\n+-----+" },
+      { "name": "read XML", "desc": "Built in since Spark 4.0", "code": "df.select(\"id\",\"name\").write.mode(\"overwrite\").option(\"rowTag\",\"r\").xml(\"/tmp/x\"); spark.read.option(\"rowTag\",\"r\").xml(\"/tmp/x\").orderBy(\"id\")", "output": "+---+-----+\n| id| name|\n+---+-----+\n|  1| Asha|\n|  2|Bilal|\n|  3| Chen|\n+---+-----+" },
+      { "name": "JDBC parallel read", "desc": "Partitioned read from a database", "code": "# spark.read.format(\"jdbc\").options(url=url, dbtable=\"emp\", partitionColumn=\"id\", lowerBound=1, upperBound=100000, numPartitions=8, fetchsize=10000).load()" },
+      { "name": "save modes", "desc": "errorifexists (default), append, overwrite, ignore", "code": "df.select(\"id\").write.mode(\"ignore\").parquet(\"/tmp/emp_pq\"); print(\"ignored because path exists\")", "output": "ignored because path exists" },
+      { "name": "saveAsTable and bucketBy", "desc": "Managed bucketed table", "code": "df.select(\"id\",\"dept\").write.mode(\"overwrite\").bucketBy(4,\"id\").sortBy(\"id\").saveAsTable(\"emp_bkt\"); print(spark.table(\"emp_bkt\").count())", "output": "3" },
+      { "name": "dynamic partition overwrite", "desc": "Replace only the partitions present", "code": "spark.conf.set(\"spark.sql.sources.partitionOverwriteMode\",\"dynamic\")\ndf.filter(\"dept='HR'\").write.mode(\"overwrite\").partitionBy(\"dept\").parquet(\"/tmp/emp_pq\"); print(spark.read.parquet(\"/tmp/emp_pq\").count())", "output": "3" }
+    ] },
+    { "name": "Catalog and session", "children": [
+      { "name": "catalog.listTables", "desc": "Tables and views", "code": "print([t.name for t in spark.catalog.listTables()][:4])", "output": "['emp_bkt', 'emp']" },
+      { "name": "catalog.listColumns", "desc": "Column metadata", "code": "print([c.name for c in spark.catalog.listColumns(\"emp\")][:4])", "output": "['id', 'name', 'dept', 'sal']" },
+      { "name": "catalog.tableExists", "desc": "Existence check", "code": "print(spark.catalog.tableExists(\"emp\"))", "output": "True" },
+      { "name": "catalog.cacheTable", "desc": "Cache by table name", "code": "spark.catalog.cacheTable(\"emp\"); print(spark.catalog.isCached(\"emp\")); spark.catalog.uncacheTable(\"emp\")", "output": "True" },
+      { "name": "catalog.currentDatabase", "desc": "Current namespace", "code": "print(spark.catalog.currentCatalog(), spark.catalog.currentDatabase())", "output": "spark_catalog default" },
+      { "name": "spark.sql with parameters", "desc": "Safe against SQL injection", "code": "spark.sql(\"SELECT :x + 1 AS y\", args={\"x\": 41})", "output": "+---+\n|  y|\n+---+\n| 42|\n+---+" },
+      { "name": "spark.range", "desc": "Generate rows", "code": "spark.range(0, 10, 3)", "output": "+---+\n| id|\n+---+\n|  0|\n|  3|\n|  6|\n|  9|\n+---+" },
+      { "name": "spark.conf", "desc": "Runtime configuration", "code": "print(spark.conf.get(\"spark.sql.adaptive.enabled\"))", "output": "true" }
+    ] }
+  ] },
+  { "name": "Interview Questions & Answers", "desc": "Answer first, then press Show answer.", "children": [
+    { "name": "Architecture and execution", "children": [
+      { "name": "What happens when you call an action?", "desc": "The driver turns the logical plan into an optimised physical plan, splits it into stages at shuffle boundaries, and schedules one task per partition on executors.", "qa": true, "code": "df.filter(\"sal > 1\").groupBy(\"dept\").count().explain(mode=\"formatted\")" },
+      { "name": "Narrow vs wide transformation?", "desc": "Narrow: each output partition depends on one input partition (select, filter). Wide: needs data from many partitions and so a shuffle (groupBy, join, distinct, repartition).", "qa": true },
+      { "name": "Job, stage, task?", "desc": "An action starts a job; shuffles cut it into stages; each stage runs one task per partition.", "qa": true },
+      { "name": "Why is Spark lazy?", "desc": "Seeing the whole plan lets Catalyst push down filters, prune columns, reorder joins and combine steps before anything runs.", "qa": true },
+      { "name": "DataFrame vs RDD vs Dataset?", "desc": "DataFrame is a schema-aware table optimised by Catalyst and Tungsten. RDD is low level with no optimiser. Typed Dataset exists in Scala and Java only.", "qa": true },
+      { "name": "What are Catalyst and Tungsten?", "desc": "Catalyst is the query optimiser (analysis, logical rules, physical planning). Tungsten is the execution engine: off-heap binary rows, cache-aware layout and whole-stage code generation.", "qa": true },
+      { "name": "What is Adaptive Query Execution?", "desc": "Re-optimises at runtime from shuffle statistics: merges small partitions, switches to broadcast joins and splits skewed partitions. On by default since 3.2.", "qa": true, "code": "spark.conf.set(\"spark.sql.adaptive.enabled\", \"true\")\nspark.conf.set(\"spark.sql.adaptive.coalescePartitions.enabled\", \"true\")\nspark.conf.set(\"spark.sql.adaptive.skewJoin.enabled\", \"true\")" },
+      { "name": "What is Dynamic Partition Pruning?", "desc": "A filter on a joined dimension table is used at runtime to skip partitions of the fact table.", "qa": true },
+      { "name": "Client vs cluster deploy mode?", "desc": "Where the driver runs: on the submitting machine (client) or inside the cluster (cluster). Production jobs normally use cluster.", "qa": true, "code": "spark-submit --master yarn --deploy-mode cluster job.py" },
+      { "name": "What is Spark Connect?", "desc": "A thin client that sends logical plans over gRPC to a Spark server, so the application does not host the driver JVM.", "qa": true, "code": "spark = SparkSession.builder.remote(\"sc://host:15002\").getOrCreate()" }
+    ] },
+    { "name": "Performance tuning", "children": [
+      { "name": "How do you fix data skew?", "desc": "Check the Spark UI for one slow task. Let AQE split skewed partitions; broadcast the small side; salt the hot key; handle null keys separately.", "qa": true, "code": "N = 10\nbig = big.withColumn(\"salt\", (F.rand()*N).cast(\"int\"))\nsmall = small.withColumn(\"salt\", F.explode(F.sequence(F.lit(0), F.lit(N-1))))\nres = big.join(small, [\"key\",\"salt\"]).drop(\"salt\")" },
+      { "name": "When is a broadcast join used?", "desc": "When one side is below spark.sql.autoBroadcastJoinThreshold (10 MB by default) or you hint it. It avoids shuffling the large side.", "qa": true, "code": "big.join(F.broadcast(small), \"key\")" },
+      { "name": "Join strategies?", "desc": "Broadcast hash, sort-merge (default for two large sides), shuffle hash, broadcast nested loop and cartesian (for non-equi joins).", "qa": true, "code": "a.join(b.hint(\"merge\"), \"k\")\na.join(b.hint(\"shuffle_hash\"), \"k\")" },
+      { "name": "repartition vs coalesce?", "desc": "repartition does a full shuffle and can increase or decrease partitions evenly. coalesce only merges, without a full shuffle, and may be uneven.", "qa": true },
+      { "name": "How many shuffle partitions?", "desc": "Default is 200. Aim for roughly 100 to 200 MB per partition and let AQE coalesce.", "qa": true, "code": "spark.conf.set(\"spark.sql.shuffle.partitions\", \"400\")" },
+      { "name": "cache vs persist vs checkpoint?", "desc": "cache is persist with the default level (memory and disk for DataFrames). persist picks a level. checkpoint writes to reliable storage and cuts lineage.", "qa": true },
+      { "name": "Why do out-of-memory errors happen?", "desc": "Collecting too much to the driver, oversized broadcasts, skewed partitions, huge explodes, or too little memory overhead for Python workers.", "qa": true, "code": "spark-submit --driver-memory 4g --executor-memory 8g --conf spark.executor.memoryOverhead=2g job.py" },
+      { "name": "Explain executor memory.", "desc": "Unified memory is shared by execution (shuffles, sorts, joins) and storage (cache); execution can evict cached blocks. The rest holds user objects, with overhead outside the heap.", "qa": true },
+      { "name": "Why avoid Python UDFs?", "desc": "Rows cross between JVM and Python and Catalyst cannot see inside them. Prefer built-ins, then Arrow or pandas UDFs.", "qa": true, "code": "df.withColumn(\"n\", F.upper(\"name\"))   # built-in, best\n@F.pandas_udf(\"double\")\ndef tax(s): return s * 0.1" },
+      { "name": "How does predicate and projection pushdown help?", "desc": "With Parquet, ORC or Delta only the needed columns and row groups are read. Check PushedFilters in explain().", "qa": true, "code": "spark.read.parquet(path).select(\"id\").filter(\"dt = '2026-01-01'\").explain()" },
+      { "name": "partitionBy vs bucketBy?", "desc": "partitionBy makes directories per value and suits low-cardinality filters. bucketBy hashes into a fixed number of files and can avoid shuffles in later joins; it needs saveAsTable.", "qa": true, "code": "df.write.partitionBy(\"dt\").parquet(path)\ndf.write.bucketBy(64, \"id\").sortBy(\"id\").saveAsTable(\"t\")" },
+      { "name": "How do you fix the small files problem?", "desc": "Coalesce or repartition before writing, cap records per file, or compact with the table format's optimise command.", "qa": true, "code": "df.repartition(\"dt\").write.option(\"maxRecordsPerFile\", 1000000).partitionBy(\"dt\").parquet(path)" }
+    ] },
+    { "name": "Coding and data handling", "children": [
+      { "name": "Keep the latest record per key?", "desc": "Window ordered by timestamp descending with a unique tie-breaker, keep row 1. dropDuplicates keeps an arbitrary row.", "qa": true, "code": "w = Window.partitionBy(\"id\").orderBy(F.desc(\"updated_at\"), F.desc(\"seq\"))\nlatest = df.withColumn(\"rn\", F.row_number().over(w)).filter(\"rn = 1\").drop(\"rn\")" },
+      { "name": "How do null join keys behave?", "desc": "null never equals null, so rows do not match. Use eqNullSafe when nulls should match.", "qa": true, "code": "a.join(b, a.k.eqNullSafe(b.k))" },
+      { "name": "How do you make a load idempotent?", "desc": "Rerunning must not duplicate data: overwrite only the affected partitions, or MERGE on a business key.", "qa": true, "code": "spark.conf.set(\"spark.sql.sources.partitionOverwriteMode\", \"dynamic\")\ndf.write.mode(\"overwrite\").insertInto(\"sales\")" },
+      { "name": "How do you implement SCD Type 2?", "desc": "Close the current row (end date, current flag off) and insert the new version. With Delta this is a MERGE over a staged union of updates and inserts.", "qa": true, "code": "(t.alias(\"t\").merge(staged.alias(\"s\"), \"t.id = s.merge_key AND t.is_current\")\n  .whenMatchedUpdate(condition=\"t.hash <> s.hash\", set={\"is_current\":\"false\",\"end_dt\":\"s.start_dt\"})\n  .whenNotMatchedInsertAll().execute())" },
+      { "name": "How do you flatten nested JSON?", "desc": "Select struct fields with dot paths and explode arrays.", "qa": true, "code": "df.select(\"id\", F.explode_outer(\"items\").alias(\"it\")).select(\"id\", \"it.sku\", \"it.qty\")" },
+      { "name": "Schema evolution and bad records?", "desc": "Declare schemas, keep bad rows with PERMISSIVE plus a corrupt column, and merge Parquet schemas only when needed.", "qa": true, "code": "spark.read.schema(schema).option(\"mode\",\"PERMISSIVE\").option(\"columnNameOfCorruptRecord\",\"_bad\").json(path)\nspark.read.option(\"mergeSchema\",\"true\").parquet(path)" }
+    ] },
+    { "name": "Streaming", "children": [
+      { "name": "What is a watermark?", "desc": "The allowed lateness. It lets Spark drop old state and finalise windows in append mode.", "qa": true, "code": "events.withWatermark(\"ts\",\"10 minutes\").groupBy(F.window(\"ts\",\"5 minutes\"), \"k\").count()" },
+      { "name": "Output modes?", "desc": "append emits only final new rows, update emits changed rows, complete rewrites the whole aggregate.", "qa": true },
+      { "name": "How is exactly-once achieved?", "desc": "Replayable source plus checkpointed offsets and state plus an idempotent or transactional sink.", "qa": true, "code": "q = df.writeStream.option(\"checkpointLocation\", ck).trigger(processingTime=\"1 minute\").start(out)" },
+      { "name": "What does foreachBatch give you?", "desc": "Batch APIs per micro-batch, for example MERGE. Make it idempotent using the batch id.", "qa": true, "code": "def upsert(batch, batch_id): ...\ndf.writeStream.foreachBatch(upsert).start()" }
+    ] },
+    { "name": "Lakehouse and scenario questions", "children": [
+      { "name": "Why Delta, Iceberg or Hudi over plain Parquet?", "desc": "ACID commits, updates, deletes and merges, schema evolution and time travel.", "qa": true, "code": "spark.read.format(\"delta\").option(\"versionAsOf\", 3).load(path)" },
+      { "name": "A job suddenly became slow. What do you check?", "desc": "Data volume and skew, the Spark UI stage timeline, shuffle spill, GC time, a plan change (broadcast lost), small files, and cluster resources.", "qa": true },
+      { "name": "How would you size executors?", "desc": "A common start is about 5 cores per executor, leave one core and some memory per node for the OS, allow overhead, then tune from the UI.", "qa": true, "code": "spark-submit --executor-cores 5 --num-executors 17 --executor-memory 19g job.py" },
+      { "name": "Accumulators and broadcast variables?", "desc": "Broadcast ships a read-only value once per executor. Accumulators add up values from tasks; only updates made inside actions are reliable.", "qa": true, "code": "lookup = spark.sparkContext.broadcast({\"IT\": 1})\nbad = spark.sparkContext.accumulator(0)" }
+    ] }
+  ] },
+  { "name": "Interview Coding Problems (SQL + PySpark)", "desc": "Answer each one aloud, then press Show answer. Both solutions returned the same rows on MySQL 8.0.46 and Spark 4.3.0.", "children": [
+    { "name": "Practice tables (run this first)", "desc": "Creates the emp, dept, orders and logins tables. It drops and recreates a database called prep.", "code": "DROP DATABASE IF EXISTS prep; CREATE DATABASE prep; USE prep;\nCREATE TABLE dept (dept_id INT PRIMARY KEY, dname VARCHAR(20));\nCREATE TABLE emp (id INT PRIMARY KEY, name VARCHAR(20), dept_id INT, manager_id INT, salary INT, hired DATE);\nCREATE TABLE orders (order_id INT PRIMARY KEY, cust VARCHAR(10), order_date DATE, amount INT);\nCREATE TABLE logins (user_id INT, login_date DATE);\nINSERT INTO dept VALUES (1,'IT'),(2,'HR'),(3,'Sales'),(4,'Legal');\nINSERT INTO emp VALUES (1,'Asha',1,NULL,120000,'2020-01-10'),(2,'Bilal',1,1,90000,'2021-03-15'),\n (3,'Chen',1,1,90000,'2022-07-01'),(4,'Dina',2,1,70000,'2019-11-20'),(5,'Eli',2,4,65000,'2023-02-05'),\n (6,'Farah',3,1,80000,'2021-09-30'),(7,'Gopal',3,6,95000,'2024-01-08'),(8,'Hana',NULL,6,50000,'2024-05-19');\nINSERT INTO orders VALUES (1,'A','2024-01-05',100),(2,'B','2024-01-20',300),(3,'A','2024-02-11',250),\n (4,'C','2024-02-15',400),(5,'A','2024-03-02',50),(6,'B','2024-03-28',500),(7,'C','2024-05-09',150);\nINSERT INTO logins VALUES (1,'2024-01-01'),(1,'2024-01-02'),(1,'2024-01-03'),(1,'2024-01-05'),\n (2,'2024-01-02'),(2,'2024-01-04'),(2,'2024-01-05'),(1,'2024-01-02');" },
+    { "name": "Practice DataFrames (PySpark)", "desc": "Run this first: the examples below use these DataFrames.", "code": "from pyspark.sql import functions as F, Window\n\ndept = spark.createDataFrame([(1,\"IT\"),(2,\"HR\"),(3,\"Sales\"),(4,\"Legal\")], \"dept_id int, dname string\")\nemp = spark.createDataFrame([(1,\"Asha\",1,None,120000,\"2020-01-10\"),(2,\"Bilal\",1,1,90000,\"2021-03-15\"),\n (3,\"Chen\",1,1,90000,\"2022-07-01\"),(4,\"Dina\",2,1,70000,\"2019-11-20\"),(5,\"Eli\",2,4,65000,\"2023-02-05\"),\n (6,\"Farah\",3,1,80000,\"2021-09-30\"),(7,\"Gopal\",3,6,95000,\"2024-01-08\"),(8,\"Hana\",None,6,50000,\"2024-05-19\")],\n \"id int, name string, dept_id int, manager_id int, salary int, hired string\").withColumn(\"hired\", F.to_date(\"hired\"))\norders = spark.createDataFrame([(1,\"A\",\"2024-01-05\",100),(2,\"B\",\"2024-01-20\",300),(3,\"A\",\"2024-02-11\",250),\n (4,\"C\",\"2024-02-15\",400),(5,\"A\",\"2024-03-02\",50),(6,\"B\",\"2024-03-28\",500),(7,\"C\",\"2024-05-09\",150)],\n \"order_id int, cust string, order_date string, amount int\").withColumn(\"order_date\", F.to_date(\"order_date\"))\nlogins = spark.createDataFrame([(1,\"2024-01-01\"),(1,\"2024-01-02\"),(1,\"2024-01-03\"),(1,\"2024-01-05\"),\n (2,\"2024-01-02\"),(2,\"2024-01-04\"),(2,\"2024-01-05\"),(1,\"2024-01-02\")],\n \"user_id int, login_date string\").withColumn(\"login_date\", F.to_date(\"login_date\"))" },
+    { "name": "Second highest salary", "desc": "DENSE_RANK handles ties; MAX below MAX is the classic alternative. Returns no row (not an error) if there is only one salary.", "qa": true, "code": "-- MySQL\nSELECT DISTINCT salary FROM (SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS r FROM emp) t WHERE r = 2;\n\n# PySpark\nw = Window.orderBy(F.desc(\"salary\"))\nans = emp.withColumn(\"r\", F.dense_rank().over(w)).filter(\"r = 2\").select(\"salary\").distinct()\nans.show()", "output": "MySQL 8.0\n+--------+\n| salary |\n+--------+\n|  95000 |\n+--------+\n\nSpark 4.3\n+------+\n|salary|\n+------+\n| 95000|\n+------+" },
+    { "name": "Top 2 salaries per department", "desc": "Window with PARTITION BY. Ask the interviewer how ties should count: that decides ROW_NUMBER, RANK or DENSE_RANK.", "qa": true, "code": "-- MySQL\nSELECT dname, name, salary FROM (SELECT d.dname, e.name, e.salary, DENSE_RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) AS r\n  FROM emp e JOIN dept d ON d.dept_id = e.dept_id) t WHERE r <= 2 ORDER BY dname, salary DESC, name;\n\n# PySpark\nw = Window.partitionBy(\"dept_id\").orderBy(F.desc(\"salary\"))\nans = (emp.join(dept, \"dept_id\").withColumn(\"r\", F.dense_rank().over(w)).filter(\"r <= 2\")\n       .select(\"dname\",\"name\",\"salary\").orderBy(\"dname\", F.desc(\"salary\"), \"name\"))\nans.show()", "output": "MySQL 8.0\n+-------+-------+--------+\n| dname | name  | salary |\n+-------+-------+--------+\n| HR    | Dina  |  70000 |\n| HR    | Eli   |  65000 |\n| IT    | Asha  | 120000 |\n| IT    | Bilal |  90000 |\n| IT    | Chen  |  90000 |\n| Sales | Gopal |  95000 |\n| Sales | Farah |  80000 |\n+-------+-------+--------+\n\nSpark 4.3\n+-----+-----+------+\n|dname| name|salary|\n+-----+-----+------+\n|   HR| Dina| 70000|\n|   HR|  Eli| 65000|\n|   IT| Asha|120000|\n|   IT|Bilal| 90000|\n|   IT| Chen| 90000|\n|Sales|Gopal| 95000|\n|Sales|Farah| 80000|\n+-----+-----+------+" },
+    { "name": "Employees earning more than their manager", "desc": "Self join.", "qa": true, "code": "-- MySQL\nSELECT e.name, e.salary, m.name AS manager, m.salary AS manager_salary FROM emp e JOIN emp m ON m.id = e.manager_id WHERE e.salary > m.salary ORDER BY e.name;\n\n# PySpark\nans = (emp.alias(\"e\").join(emp.alias(\"m\"), F.col(\"e.manager_id\") == F.col(\"m.id\"))\n       .filter(\"e.salary > m.salary\")\n       .select(\"e.name\",\"e.salary\", F.col(\"m.name\").alias(\"manager\"), F.col(\"m.salary\").alias(\"manager_salary\")).orderBy(\"name\"))\nans.show()", "output": "MySQL 8.0\n+-------+--------+---------+----------------+\n| name  | salary | manager | manager_salary |\n+-------+--------+---------+----------------+\n| Gopal |  95000 | Farah   |          80000 |\n+-------+--------+---------+----------------+\n\nSpark 4.3\n+-----+------+-------+--------------+\n| name|salary|manager|manager_salary|\n+-----+------+-------+--------------+\n|Gopal| 95000|  Farah|         80000|\n+-----+------+-------+--------------+" },
+    { "name": "Departments with no employees", "desc": "Anti join. NOT IN breaks if the subquery returns a NULL; NOT EXISTS does not.", "qa": true, "code": "-- MySQL\nSELECT d.dname FROM dept d WHERE NOT EXISTS (SELECT 1 FROM emp e WHERE e.dept_id = d.dept_id);\n\n# PySpark\nans = dept.join(emp, \"dept_id\", \"left_anti\").select(\"dname\")\nans.show()", "output": "MySQL 8.0\n+-------+\n| dname |\n+-------+\n| Legal |\n+-------+\n\nSpark 4.3\n+-----+\n|dname|\n+-----+\n|Legal|\n+-----+" },
+    { "name": "Find duplicate salaries", "desc": "GROUP BY with HAVING.", "qa": true, "code": "-- MySQL\nSELECT salary, COUNT(*) AS n FROM emp GROUP BY salary HAVING COUNT(*) > 1;\n\n# PySpark\nans = emp.groupBy(\"salary\").agg(F.count(\"*\").alias(\"n\")).filter(\"n > 1\")\nans.show()", "output": "MySQL 8.0\n+--------+---+\n| salary | n |\n+--------+---+\n|  90000 | 2 |\n+--------+---+\n\nSpark 4.3\n+------+---+\n|salary|  n|\n+------+---+\n| 90000|  2|\n+------+---+" },
+    { "name": "Delete duplicates, keep one row", "desc": "Number the copies and keep number 1. In SQL the same CTE drives a DELETE; in Spark you write the kept rows.", "qa": true, "code": "-- MySQL\nWITH x AS (SELECT user_id, login_date, ROW_NUMBER() OVER (PARTITION BY user_id, login_date ORDER BY login_date) AS rn FROM logins)\nSELECT user_id, login_date FROM x WHERE rn = 1 ORDER BY user_id, login_date;\n\n# PySpark\nans = logins.dropDuplicates([\"user_id\",\"login_date\"]).orderBy(\"user_id\",\"login_date\")\nans.show()", "output": "MySQL 8.0\n+---------+------------+\n| user_id | login_date |\n+---------+------------+\n|       1 | 2024-01-01 |\n|       1 | 2024-01-02 |\n|       1 | 2024-01-03 |\n|       1 | 2024-01-05 |\n|       2 | 2024-01-02 |\n|       2 | 2024-01-04 |\n|       2 | 2024-01-05 |\n+---------+------------+\n\nSpark 4.3\n+-------+----------+\n|user_id|login_date|\n+-------+----------+\n|      1|2024-01-01|\n|      1|2024-01-02|\n|      1|2024-01-03|\n|      1|2024-01-05|\n|      2|2024-01-02|\n|      2|2024-01-04|\n|      2|2024-01-05|\n+-------+----------+" },
+    { "name": "Running total per customer", "desc": "Frame ROWS UNBOUNDED PRECEDING. The default frame is RANGE, which lumps ties together.", "qa": true, "code": "-- MySQL\nSELECT cust, order_date, amount, SUM(amount) OVER (PARTITION BY cust ORDER BY order_date ROWS UNBOUNDED PRECEDING) AS running FROM orders ORDER BY cust, order_date;\n\n# PySpark\nw = Window.partitionBy(\"cust\").orderBy(\"order_date\").rowsBetween(Window.unboundedPreceding, 0)\nans = orders.select(\"cust\",\"order_date\",\"amount\", F.sum(\"amount\").over(w).alias(\"running\")).orderBy(\"cust\",\"order_date\")\nans.show()", "output": "MySQL 8.0\n+------+------------+--------+---------+\n| cust | order_date | amount | running |\n+------+------------+--------+---------+\n| A    | 2024-01-05 |    100 |     100 |\n| A    | 2024-02-11 |    250 |     350 |\n| A    | 2024-03-02 |     50 |     400 |\n| B    | 2024-01-20 |    300 |     300 |\n| B    | 2024-03-28 |    500 |     800 |\n| C    | 2024-02-15 |    400 |     400 |\n| C    | 2024-05-09 |    150 |     550 |\n+------+------------+--------+---------+\n\nSpark 4.3\n+----+----------+------+-------+\n|cust|order_date|amount|running|\n+----+----------+------+-------+\n|   A|2024-01-05|   100|    100|\n|   A|2024-02-11|   250|    350|\n|   A|2024-03-02|    50|    400|\n|   B|2024-01-20|   300|    300|\n|   B|2024-03-28|   500|    800|\n|   C|2024-02-15|   400|    400|\n|   C|2024-05-09|   150|    550|\n+----+----------+------+-------+" },
+    { "name": "Month over month change", "desc": "Aggregate to month first, then LAG.", "qa": true, "code": "-- MySQL\nWITH m AS (SELECT DATE_FORMAT(order_date,'%Y-%m') AS mon, SUM(amount) AS total FROM orders GROUP BY mon)\nSELECT mon, total, total - LAG(total) OVER (ORDER BY mon) AS diff FROM m ORDER BY mon;\n\n# PySpark\nm = orders.groupBy(F.date_format(\"order_date\",\"yyyy-MM\").alias(\"mon\")).agg(F.sum(\"amount\").alias(\"total\"))\nans = m.withColumn(\"diff\", F.col(\"total\") - F.lag(\"total\").over(Window.orderBy(\"mon\"))).orderBy(\"mon\")\nans.show()", "output": "MySQL 8.0\n+---------+-------+------+\n| mon     | total | diff |\n+---------+-------+------+\n| 2024-01 |   400 | NULL |\n| 2024-02 |   650 |  250 |\n| 2024-03 |   550 | -100 |\n| 2024-05 |   150 | -400 |\n+---------+-------+------+\n\nSpark 4.3\n+-------+-----+----+\n|    mon|total|diff|\n+-------+-----+----+\n|2024-01|  400|NULL|\n|2024-02|  650| 250|\n|2024-03|  550|-100|\n|2024-05|  150|-400|\n+-------+-----+----+" },
+    { "name": "3 or more consecutive login days", "desc": "Gaps and islands: date minus row_number is constant inside a streak. Dedupe first.", "qa": true, "code": "-- MySQL\nWITH d AS (SELECT DISTINCT user_id, login_date FROM logins),\ng AS (SELECT user_id, login_date, DATE_SUB(login_date, INTERVAL ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) DAY) AS grp FROM d)\nSELECT user_id, MIN(login_date) AS start_d, MAX(login_date) AS end_d, COUNT(*) AS days FROM g GROUP BY user_id, grp HAVING COUNT(*) >= 3;\n\n# PySpark\nw = Window.partitionBy(\"user_id\").orderBy(\"login_date\")\nans = (logins.distinct().withColumn(\"grp\", F.date_sub(\"login_date\", F.row_number().over(w)))\n       .groupBy(\"user_id\",\"grp\").agg(F.min(\"login_date\").alias(\"start_d\"), F.max(\"login_date\").alias(\"end_d\"), F.count(\"*\").alias(\"days\"))\n       .filter(\"days >= 3\").drop(\"grp\"))\nans.show()", "output": "MySQL 8.0\n+---------+------------+------------+------+\n| user_id | start_d    | end_d      | days |\n+---------+------------+------------+------+\n|       1 | 2024-01-01 | 2024-01-03 |    3 |\n+---------+------------+------------+------+\n\nSpark 4.3\n+-------+----------+----------+----+\n|user_id|   start_d|     end_d|days|\n+-------+----------+----------+----+\n|      1|2024-01-01|2024-01-03|   3|\n+-------+----------+----------+----+" },
+    { "name": "Median salary", "desc": "MySQL has no MEDIAN: average the middle one or two rows.", "qa": true, "code": "-- MySQL\nWITH r AS (SELECT salary, ROW_NUMBER() OVER (ORDER BY salary) AS rn, COUNT(*) OVER () AS c FROM emp)\nSELECT ROUND(AVG(salary),1) AS median FROM r WHERE rn IN (FLOOR((c+1)/2), FLOOR((c+2)/2));\n\n# PySpark\nans = emp.agg(F.round(F.median(\"salary\"),1).alias(\"median\"))\nans.show()", "output": "MySQL 8.0\n+---------+\n| median  |\n+---------+\n| 85000.0 |\n+---------+\n\nSpark 4.3\n+-------+\n| median|\n+-------+\n|85000.0|\n+-------+" },
+    { "name": "Pivot: headcount by department and hire year", "desc": "MySQL uses conditional aggregation; Spark has pivot.", "qa": true, "code": "-- MySQL\nSELECT d.dname, SUM(YEAR(e.hired) <= 2021) AS upto_2021, SUM(YEAR(e.hired) >= 2022) AS from_2022\nFROM emp e JOIN dept d ON d.dept_id = e.dept_id GROUP BY d.dname ORDER BY d.dname;\n\n# PySpark\nans = (emp.join(dept,\"dept_id\").withColumn(\"bucket\", F.when(F.year(\"hired\") <= 2021, \"upto_2021\").otherwise(\"from_2022\"))\n       .groupBy(\"dname\").pivot(\"bucket\", [\"upto_2021\",\"from_2022\"]).count().fillna(0).orderBy(\"dname\"))\nans.show()", "output": "MySQL 8.0\n+-------+-----------+-----------+\n| dname | upto_2021 | from_2022 |\n+-------+-----------+-----------+\n| HR    |         1 |         1 |\n| IT    |         2 |         1 |\n| Sales |         1 |         1 |\n+-------+-----------+-----------+\n\nSpark 4.3\n+-----+---------+---------+\n|dname|upto_2021|from_2022|\n+-----+---------+---------+\n|   HR|        1|        1|\n|   IT|        2|        1|\n|Sales|        1|        1|\n+-----+---------+---------+" },
+    { "name": "Unpivot columns into rows", "desc": "UNION ALL or a lateral derived table in MySQL; unpivot in Spark.", "qa": true, "code": "-- MySQL\nSELECT name, 'id' AS k, id AS v FROM emp WHERE id <= 2 UNION ALL SELECT name, 'salary', salary FROM emp WHERE id <= 2 ORDER BY name, k;\n\n# PySpark\nans = emp.filter(\"id <= 2\").unpivot(\"name\", [\"id\",\"salary\"], \"k\", \"v\").orderBy(\"name\",\"k\")\nans.show()", "output": "MySQL 8.0\n+-------+--------+--------+\n| name  | k      | v      |\n+-------+--------+--------+\n| Asha  | id     |      1 |\n| Asha  | salary | 120000 |\n| Bilal | id     |      2 |\n| Bilal | salary |  90000 |\n+-------+--------+--------+\n\nSpark 4.3\n+-----+------+------+\n| name|     k|     v|\n+-----+------+------+\n| Asha|    id|     1|\n| Asha|salary|120000|\n|Bilal|    id|     2|\n|Bilal|salary| 90000|\n+-----+------+------+" },
+    { "name": "Org hierarchy with levels", "desc": "Recursive CTE. In PySpark iterate joins until no new rows (Spark SQL 4.1+ also supports WITH RECURSIVE).", "qa": true, "code": "-- MySQL\nWITH RECURSIVE h AS (SELECT id, name, 1 AS lvl FROM emp WHERE manager_id IS NULL\n UNION ALL SELECT e.id, e.name, h.lvl + 1 FROM emp e JOIN h ON e.manager_id = h.id)\nSELECT name, lvl FROM h ORDER BY lvl, name;\n\n# PySpark\nlevel = emp.filter(\"manager_id IS NULL\").select(\"id\",\"name\", F.lit(1).alias(\"lvl\"))\nans, n = level, 1\nwhile not level.isEmpty():\n    n += 1\n    level = emp.join(level.select(F.col(\"id\").alias(\"manager_id\")), \"manager_id\").select(\"id\",\"name\", F.lit(n).alias(\"lvl\"))\n    ans = ans.union(level)\nans = ans.select(\"name\",\"lvl\").orderBy(\"lvl\",\"name\")\nans.show()", "output": "MySQL 8.0\n+-------+------+\n| name  | lvl  |\n+-------+------+\n| Asha  |    1 |\n| Bilal |    2 |\n| Chen  |    2 |\n| Dina  |    2 |\n| Farah |    2 |\n| Eli   |    3 |\n| Gopal |    3 |\n| Hana  |    3 |\n+-------+------+\n\nSpark 4.3\n+-----+---+\n| name|lvl|\n+-----+---+\n| Asha|  1|\n|Bilal|  2|\n| Chen|  2|\n| Dina|  2|\n|Farah|  2|\n|  Eli|  3|\n|Gopal|  3|\n| Hana|  3|\n+-----+---+" },
+    { "name": "First and latest order per customer", "desc": "ROW_NUMBER both directions, or min_by and max_by in Spark.", "qa": true, "code": "-- MySQL\nWITH x AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY cust ORDER BY order_date) AS a, ROW_NUMBER() OVER (PARTITION BY cust ORDER BY order_date DESC) AS z FROM orders)\nSELECT cust, MAX(IF(a=1,amount,NULL)) AS first_amt, MAX(IF(z=1,amount,NULL)) AS last_amt FROM x GROUP BY cust ORDER BY cust;\n\n# PySpark\nans = orders.groupBy(\"cust\").agg(F.min_by(\"amount\",\"order_date\").alias(\"first_amt\"), F.max_by(\"amount\",\"order_date\").alias(\"last_amt\")).orderBy(\"cust\")\nans.show()", "output": "MySQL 8.0\n+------+-----------+----------+\n| cust | first_amt | last_amt |\n+------+-----------+----------+\n| A    |       100 |       50 |\n| B    |       300 |      500 |\n| C    |       400 |      150 |\n+------+-----------+----------+\n\nSpark 4.3\n+----+---------+--------+\n|cust|first_amt|last_amt|\n+----+---------+--------+\n|   A|      100|      50|\n|   B|      300|     500|\n|   C|      400|     150|\n+----+---------+--------+" },
+    { "name": "Customers active in Jan and also Mar", "desc": "Conditional HAVING, or INTERSECT.", "qa": true, "code": "-- MySQL\nSELECT cust FROM orders GROUP BY cust HAVING SUM(MONTH(order_date)=1) > 0 AND SUM(MONTH(order_date)=3) > 0 ORDER BY cust;\n\n# PySpark\nans = (orders.filter(F.month(\"order_date\")==1).select(\"cust\")\n       .intersect(orders.filter(F.month(\"order_date\")==3).select(\"cust\")).orderBy(\"cust\"))\nans.show()", "output": "MySQL 8.0\n+------+\n| cust |\n+------+\n| A    |\n| B    |\n+------+\n\nSpark 4.3\n+----+\n|cust|\n+----+\n|   A|\n|   B|\n+----+" },
+    { "name": "Percent of department salary", "desc": "Window aggregate without ORDER BY covers the whole partition.", "qa": true, "code": "-- MySQL\nSELECT name, ROUND(100 * salary / SUM(salary) OVER (PARTITION BY dept_id), 1) AS pct FROM emp WHERE dept_id IS NOT NULL ORDER BY name;\n\n# PySpark\nans = emp.filter(\"dept_id IS NOT NULL\").select(\"name\", F.round(100*F.col(\"salary\")/F.sum(\"salary\").over(Window.partitionBy(\"dept_id\")),1).alias(\"pct\")).orderBy(\"name\")\nans.show()", "output": "MySQL 8.0\n+-------+------+\n| name  | pct  |\n+-------+------+\n| Asha  | 40.0 |\n| Bilal | 30.0 |\n| Chen  | 30.0 |\n| Dina  | 51.9 |\n| Eli   | 48.1 |\n| Farah | 45.7 |\n| Gopal | 54.3 |\n+-------+------+\n\nSpark 4.3\n+-----+----+\n| name| pct|\n+-----+----+\n| Asha|40.0|\n|Bilal|30.0|\n| Chen|30.0|\n| Dina|51.9|\n|  Eli|48.1|\n|Farah|45.7|\n|Gopal|54.3|\n+-----+----+" },
+    { "name": "Rolling 3-order average", "desc": "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW.", "qa": true, "code": "-- MySQL\nSELECT order_date, ROUND(AVG(amount) OVER (ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW),1) AS avg3 FROM orders ORDER BY order_date;\n\n# PySpark\nw = Window.orderBy(\"order_date\").rowsBetween(-2, 0)\nans = orders.select(\"order_date\", F.round(F.avg(\"amount\").over(w),1).alias(\"avg3\")).orderBy(\"order_date\")\nans.show()", "output": "MySQL 8.0\n+------------+-------+\n| order_date | avg3  |\n+------------+-------+\n| 2024-01-05 | 100.0 |\n| 2024-01-20 | 200.0 |\n| 2024-02-11 | 216.7 |\n| 2024-02-15 | 316.7 |\n| 2024-03-02 | 233.3 |\n| 2024-03-28 | 316.7 |\n| 2024-05-09 | 233.3 |\n+------------+-------+\n\nSpark 4.3\n+----------+-----+\n|order_date| avg3|\n+----------+-----+\n|2024-01-05|100.0|\n|2024-01-20|200.0|\n|2024-02-11|216.7|\n|2024-02-15|316.7|\n|2024-03-02|233.3|\n|2024-03-28|316.7|\n|2024-05-09|233.3|\n+----------+-----+" },
+    { "name": "Missing months in a calendar", "desc": "Generate the calendar, then left anti join.", "qa": true, "code": "-- MySQL\nWITH RECURSIVE c AS (SELECT DATE '2024-01-01' AS m UNION ALL SELECT m + INTERVAL 1 MONTH FROM c WHERE m < '2024-05-01')\nSELECT DATE_FORMAT(m,'%Y-%m') AS missing FROM c WHERE DATE_FORMAT(m,'%Y-%m') NOT IN (SELECT DATE_FORMAT(order_date,'%Y-%m') FROM orders);\n\n# PySpark\ncal = spark.sql(\"SELECT explode(sequence(DATE'2024-01-01', DATE'2024-05-01', INTERVAL 1 MONTH)) AS m\")\nans = (cal.select(F.date_format(\"m\",\"yyyy-MM\").alias(\"missing\"))\n       .join(orders.select(F.date_format(\"order_date\",\"yyyy-MM\").alias(\"missing\")), \"missing\", \"left_anti\"))\nans.show()", "output": "MySQL 8.0\n+---------+\n| missing |\n+---------+\n| 2024-04 |\n+---------+\n\nSpark 4.3\n+-------+\n|missing|\n+-------+\n|2024-04|\n+-------+" },
+    { "name": "Sessionise events (new session after 1 idle day)", "desc": "Flag a break with LAG, then running sum of flags.", "qa": true, "code": "-- MySQL\nWITH d AS (SELECT DISTINCT user_id, login_date FROM logins),\nf AS (SELECT *, IF(DATEDIFF(login_date, LAG(login_date) OVER (PARTITION BY user_id ORDER BY login_date)) <= 1, 0, 1) AS brk FROM d)\nSELECT user_id, login_date, SUM(brk) OVER (PARTITION BY user_id ORDER BY login_date) AS session_no FROM f ORDER BY user_id, login_date;\n\n# PySpark\nw = Window.partitionBy(\"user_id\").orderBy(\"login_date\")\nans = (logins.distinct()\n       .withColumn(\"brk\", F.when(F.datediff(\"login_date\", F.lag(\"login_date\").over(w)) <= 1, 0).otherwise(1))\n       .select(\"user_id\",\"login_date\", F.sum(\"brk\").over(w).alias(\"session_no\")).orderBy(\"user_id\",\"login_date\"))\nans.show()", "output": "MySQL 8.0\n+---------+------------+------------+\n| user_id | login_date | session_no |\n+---------+------------+------------+\n|       1 | 2024-01-01 |          1 |\n|       1 | 2024-01-02 |          1 |\n|       1 | 2024-01-03 |          1 |\n|       1 | 2024-01-05 |          2 |\n|       2 | 2024-01-02 |          1 |\n|       2 | 2024-01-04 |          2 |\n|       2 | 2024-01-05 |          2 |\n+---------+------------+------------+\n\nSpark 4.3\n+-------+----------+----------+\n|user_id|login_date|session_no|\n+-------+----------+----------+\n|      1|2024-01-01|         1|\n|      1|2024-01-02|         1|\n|      1|2024-01-03|         1|\n|      1|2024-01-05|         2|\n|      2|2024-01-02|         1|\n|      2|2024-01-04|         2|\n|      2|2024-01-05|         2|\n+-------+----------+----------+" },
+    { "name": "Department average, keeping employees with no department", "desc": "LEFT JOIN keeps unmatched rows; COALESCE labels them.", "qa": true, "code": "-- MySQL\nSELECT COALESCE(d.dname,'Unassigned') AS dname, ROUND(AVG(e.salary),0) AS avg_sal FROM emp e LEFT JOIN dept d ON d.dept_id = e.dept_id GROUP BY COALESCE(d.dname,'Unassigned') ORDER BY dname;\n\n# PySpark\nans = (emp.join(dept,\"dept_id\",\"left\").groupBy(F.coalesce(\"dname\",F.lit(\"Unassigned\")).alias(\"dname\"))\n       .agg(F.round(F.avg(\"salary\"),0).alias(\"avg_sal\")).orderBy(\"dname\"))\nans.show()", "output": "MySQL 8.0\n+------------+---------+\n| dname      | avg_sal |\n+------------+---------+\n| HR         |   67500 |\n| IT         |  100000 |\n| Sales      |   87500 |\n| Unassigned |   50000 |\n+------------+---------+\n\nSpark 4.3\n+----------+--------+\n|     dname| avg_sal|\n+----------+--------+\n|        HR| 67500.0|\n|        IT|100000.0|\n|     Sales| 87500.0|\n|Unassigned| 50000.0|\n+----------+--------+" },
+    { "name": "Swap adjacent seat ids", "desc": "CASE on parity, with care for an odd last row.", "qa": true, "code": "-- MySQL\nSELECT CASE WHEN id % 2 = 0 THEN id - 1 WHEN id < (SELECT COUNT(*) FROM emp) THEN id + 1 ELSE id END AS seat, name FROM emp ORDER BY seat;\n\n# PySpark\nn = emp.count()\nans = emp.select(F.when(F.col(\"id\")%2==0, F.col(\"id\")-1).when(F.col(\"id\")<n, F.col(\"id\")+1).otherwise(F.col(\"id\")).alias(\"seat\"), \"name\").orderBy(\"seat\")\nans.show()", "output": "MySQL 8.0\n+------+-------+\n| seat | name  |\n+------+-------+\n|    1 | Bilal |\n|    2 | Asha  |\n|    3 | Dina  |\n|    4 | Chen  |\n|    5 | Farah |\n|    6 | Eli   |\n|    7 | Hana  |\n|    8 | Gopal |\n+------+-------+\n\nSpark 4.3\n+----+-----+\n|seat| name|\n+----+-----+\n|   1|Bilal|\n|   2| Asha|\n|   3| Dina|\n|   4| Chen|\n|   5|Farah|\n|   6|  Eli|\n|   7| Hana|\n|   8|Gopal|\n+----+-----+" },
+    { "name": "Cumulative share of revenue (Pareto)", "desc": "Running sum divided by grand total.", "qa": true, "code": "-- MySQL\nWITH c AS (SELECT cust, SUM(amount) AS t FROM orders GROUP BY cust)\nSELECT cust, t, ROUND(100 * SUM(t) OVER (ORDER BY t DESC, cust) / SUM(t) OVER (), 1) AS cum_pct FROM c ORDER BY t DESC, cust;\n\n# PySpark\nc = orders.groupBy(\"cust\").agg(F.sum(\"amount\").alias(\"t\"))\nans = c.select(\"cust\",\"t\", F.round(100*F.sum(\"t\").over(Window.orderBy(F.desc(\"t\"),\"cust\"))/F.sum(\"t\").over(Window.partitionBy()),1).alias(\"cum_pct\")).orderBy(F.desc(\"t\"),\"cust\")\nans.show()", "output": "MySQL 8.0\n+------+------+---------+\n| cust | t    | cum_pct |\n+------+------+---------+\n| B    |  800 |    45.7 |\n| C    |  550 |    77.1 |\n| A    |  400 |   100.0 |\n+------+------+---------+\n\nSpark 4.3\n+----+---+-------+\n|cust|  t|cum_pct|\n+----+---+-------+\n|   B|800|   45.7|\n|   C|550|   77.1|\n|   A|400|  100.0|\n+----+---+-------+" }
+  ] }
+] };
